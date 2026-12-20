@@ -363,6 +363,51 @@ input[type=range]{accent-color:#81b64c}
 .el{opacity:.75;font-weight:400}
 #profileHeading .av{width:48px;height:48px;font-size:28px}
 #picInput{max-width:230px}
+
+/* ===== v6: Mittens, settings, matchmaking, themes ===== */
+.light{background:var(--lt,#eeeed2)}.dark{background:var(--dk,#769656)}
+h1,#sideTabs button.on,.tabbar button[aria-selected="true"]{color:var(--acc,#81b64c)!important}
+#sideTabs button.on,.tabbar button[aria-selected="true"]{border-bottom-color:var(--acc,#81b64c)!important}
+#restart,#createGame,#joinGame,#findMatch,#resultNewGame,#qolOk,#sClose,#modeSeg button.on,.pbar .clk.act{background:var(--acc,#81b64c)!important;border-color:var(--acc,#81b64c)!important;color:#fff!important}
+html[data-bg=midnight] body,html[data-bg=midnight] body[class]{background:#0f1724!important}
+html[data-bg=black] body,html[data-bg=black] body[class]{background:#000!important}
+html[data-hc] .muted{color:#e0ddd8!important}html[data-hc] .white-piece{-webkit-text-stroke:2px #000}html[data-hc] .black-piece{-webkit-text-stroke:1.2px #fff}
+#mittens{position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;align-items:flex-end;gap:8px;max-width:min(92vw,430px);pointer-events:none}
+#mittens>*{pointer-events:auto}
+#catFace{font-size:38px;line-height:1;cursor:pointer;background:var(--acc,#81b64c);border-radius:50%;width:58px;height:58px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px #0007;user-select:none;flex:none}
+#catFace:active{transform:scale(.9)}
+#catBubble{display:none;background:#fff;color:#20242a;border-radius:14px 14px 14px 3px;padding:9px 12px;font-size:14px;line-height:1.4;box-shadow:0 4px 12px #0006;max-width:330px;max-height:40vh;overflow:auto;cursor:pointer}
+#catBubble.show{display:block}
+#catVoice{align-self:flex-start;padding:2px 6px;font-size:13px}
+.heart{position:fixed;font-size:26px;pointer-events:none;animation:floaty 1.5s ease-out forwards;z-index:3500}
+@keyframes floaty{to{transform:translateY(-130px);opacity:0}}
+html.rainbow #board{animation:rb 1.2s linear infinite}@keyframes rb{to{filter:hue-rotate(360deg)}}
+html.zen .right{display:none}
+#openPill{max-width:var(--bs,560px);font-size:13px;padding:3px 2px;color:#c9c6c1;min-height:20px}
+#setModal{display:none;position:fixed;inset:0;z-index:2300;background:#0009;align-items:center;justify-content:center;padding:16px}
+#setModal .card{background:#262522;color:#e8e6e3;border-radius:14px;padding:20px;max-width:400px;width:100%;max-height:90vh;overflow:auto}
+#setModal label{display:block;margin:10px 0;font-size:14px}#setModal select{width:100%;margin-top:4px}
+#settingsBtn{margin-left:auto}
+
+/* ===== v7 ===== */
+#retryModal,#welcome{display:none;position:fixed;inset:0;z-index:2400;background:#000a;align-items:center;justify-content:center;padding:16px}
+#retryModal .card,#welcome .card{background:#262522;color:#e8e6e3;border-radius:14px;padding:18px;max-width:420px;width:100%;max-height:92vh;overflow:auto;text-align:center}
+#retryBoard{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;max-width:360px;margin:10px auto;border-radius:6px;overflow:hidden}
+.rsq{display:flex;align-items:center;justify-content:center;font-size:clamp(22px,8vw,40px);cursor:pointer;position:relative}
+.rsq.sel{box-shadow:inset 0 0 0 100px #e5d44bcc}.rsq.hint{box-shadow:inset 0 0 0 100px #4a90d9aa}
+.rsq.dot:after{content:"";width:26%;height:26%;border-radius:50%;background:#0004;position:absolute}
+.kp{display:flex;gap:6px;margin:4px 0}.kp button:first-child{flex:1;text-align:left;margin:0}.kp button{margin:0;padding:6px 10px}
+#welcome button{display:block;width:100%;margin:8px 0;padding:12px}
+html[data-nodots] .possible:after{display:none!important}
+button{min-height:36px}
+@media(max-width:700px){#catBubble{max-width:58vw;font-size:13px}#catFace{width:46px;height:46px;font-size:30px}}
+
+/* ===== v8: collapsible analysis ===== */
+#reviewSection>p.muted,#reviewSection>h3{display:none}
+.anaD{background:#1f1e1c;border:1px solid #3d3a37;border-radius:10px;margin:8px 0;padding:0 10px 10px}
+.anaD>summary{cursor:pointer;font-weight:700;letter-spacing:.05em;padding:10px 0;font-size:13px;color:var(--acc,#81b64c)}
+.anaD h3{display:none}.anaD #moves{max-height:220px}
+#anaBar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}#anaBar button{margin:0;padding:4px 10px;font-size:12px}#anaBusy{font-size:12px}
 </style>
 </head>
 <body>
@@ -426,7 +471,7 @@ input[type=range]{accent-color:#81b64c}
     <option value="medallion">Medallion pieces</option>
     <option value="woodcut">Woodcut pieces</option>
   </select>
-  <p class="muted">Both your moves and the AI's moves receive judgements: Spectacular (checkmate), Brilliant (rare sound sacrifice), Excellent, Very Good, Good, Dubious, Inaccuracy, Mistake and Blunder. See the Move Ratings tab for examples.</p>
+  <p class="muted">Both your moves and the AI's moves receive judgements: Legendary, Spectacular and Brilliant (sound sacrifices), Best, Checkmate, Excellent, Good, Inaccuracy, Mistake and Blunder, plus Stalemate and Draw for games that end that way. See the Move Ratings tab for examples.</p>
   <div id="qolOpts"><b>QUALITY OF LIFE</b>
   <label><input id="autoQueen" type="checkbox"> Auto-queen promotions</label>
   <label><input id="showLast" type="checkbox" checked> Highlight the last move</label></div>
@@ -1132,11 +1177,11 @@ document.getElementById("lessonPrevExample").onclick=()=>{lessonExampleIndex=(le
 document.getElementById("lessonNextExample").onclick=()=>{lessonExampleIndex=(lessonExampleIndex+1)%lessonExamples().length;loadLessonExample();};
 document.getElementById("lessonNext").onclick=()=>{const select=document.getElementById("lessonSelect");select.selectedIndex=(select.selectedIndex+1)%select.options.length;loadLesson();};
 loadLesson();
-const ratingMarks={Spectacular:"!!!",Brilliant:"!!",Excellent:"!", "Very Good":"✓", Good:"+", Dubious:"?!", Inaccuracy:"!?", Mistake:"?", Blunder:"??"};
-const ratingColors={Spectacular:"#b78be8",Brilliant:"#54b9c5",Excellent:"#62b7d4", "Very Good":"#64b879", Good:"#8ebc78", Dubious:"#c7ae58", Inaccuracy:"#e5b94c", Mistake:"#e07838", Blunder:"#d9534f"};
+const ratingMarks={Legendary:"!!!!",Spectacular:"!!!",Brilliant:"!!",Best:"★",Checkmate:"#",Excellent:"!",Good:"+",Inaccuracy:"?!",Mistake:"?",Blunder:"??",Stalemate:"=",Draw:"½","Very Good":"✓",Dubious:"?!"};
+const ratingColors={Legendary:"#f5b700",Spectacular:"#b78be8",Brilliant:"#54b9c5",Best:"#81b64c",Checkmate:"#e6c200",Excellent:"#62b7d4",Good:"#8ebc78",Inaccuracy:"#e5b94c",Mistake:"#e07838",Blunder:"#d9534f",Stalemate:"#9aa0a6",Draw:"#9aa0a6","Very Good":"#64b879",Dubious:"#c7ae58"};
 
 const ratingExamplesBoard=[
-  {name:"Spectacular — checkmate",fen:"7k/8/5KQ1/8/8/8/8/8 w - - 0 1",from:"g6",to:"g7",san:"Qg7#",rating:"Spectacular",text:"White plays Qg7#: the queen gives checkmate, supported by the king. A game-ending move earns the top label."},
+  {name:"Checkmate — ends the game",fen:"7k/8/5KQ1/8/8/8/8/8 w - - 0 1",from:"g6",to:"g7",san:"Qg7#",rating:"Checkmate",text:"White plays Qg7#: the queen gives checkmate, supported by the king. A game-ending move earns the top label."},
   {name:"Brilliant — tactical sacrifice example",fen:"4k3/8/8/8/8/2b5/4R3/4K3 w - - 0 1",from:"e2",to:"e3",san:"Re3",rating:"Brilliant",text:"Illustrative brilliant-move marker. In real games, a brilliant move usually involves a difficult, sound sacrifice or a hidden tactical idea; this simple demo is a visual example, not a verified engine verdict."},
   {name:"Excellent — strong central move",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",from:"e2",to:"e4",san:"e4",rating:"Excellent",text:"e4 claims central space and opens lines for the queen and bishop. A strong, principled move."},
   {name:"Good — developing a knight",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",from:"b1",to:"c3",san:"Nc3",rating:"Good",text:"Nc3 develops a knight and controls central squares. Useful and sound, even if another move may be preferred."},
@@ -1181,17 +1226,20 @@ document.getElementById("ratingExampleNext").onclick=()=>{
 };
 function buildRatingGuide(){
   const guide=document.getElementById("ratingGuide");
-  const order=["Spectacular","Brilliant","Excellent","Very Good","Good","Dubious","Inaccuracy","Mistake","Blunder"];
+  const order=["Legendary","Spectacular","Brilliant","Best","Checkmate","Excellent","Good","Inaccuracy","Mistake","Blunder","Stalemate","Draw"];
   const descriptions={
-    Spectacular:"A game-ending or exceptionally decisive move, such as a clean checkmate.",
-    Brilliant:"A rare, sound tactical idea—often a difficult sacrifice that works.",
-    Excellent:"A top-quality move that closely matches the engine's preferred continuation.",
-    "Very Good":"A strong move with little or no meaningful drawback.",
-    Good:"A sound, useful move that keeps the position healthy.",
-    Dubious:"Questionable; a more purposeful move was likely available.",
-    Inaccuracy:"Gives away some positional or tactical advantage.",
-    Mistake:"A significant error that gives the opponent a useful opportunity.",
-    Blunder:"A major error that can lose material or allow a decisive attack."
+    Legendary:"A queen-sized sacrifice that works out. Extremely rare and decisive.",
+    Spectacular:"A big sacrifice, or one that forces checkmate, that is also the best move.",
+    Brilliant:"A sound sacrifice that is also the best move. Rare and hard to find.",
+    Best:"The engine's top choice in the position.",
+    Checkmate:"The move that ends the game by checkmate.",
+    Excellent:"Nearly as good as the best move; it costs almost nothing.",
+    Good:"A solid move that keeps your position healthy.",
+    Inaccuracy:"A small slip that gives some advantage away.",
+    Mistake:"A clear error that hands your opponent a real chance.",
+    Blunder:"A major error that can lose material or the game.",
+    Stalemate:"The move that ends the game as a stalemate draw.",
+    Draw:"The move that ends the game as a draw (repetition, no material or 50 moves)."
   };
   guide.innerHTML=order.map(name=>`<p><span class="move-rating" style="position:static;display:inline-flex;background:${ratingColors[name]}">${ratingMarks[name]}</span><b>${name}</b> — ${descriptions[name]}</p>`).join("");
 }
@@ -1395,8 +1443,9 @@ function offerDraw(){
 document.getElementById("resignBtn").onclick=endByResignation;
 document.getElementById("drawOfferBtn").onclick=offerDraw;
 
-// Simple synthesized chess sounds; audio starts only after the user interacts.
-let audioContext=null;
+// Wooden, chessboard-style effects synthesized locally with Web Audio.
+// No external audio files are required; playback begins after the first user interaction.
+let audioContext=null,woodNoiseBuffer=null;
 function playSound(kind){
   if(!document.getElementById("soundToggle")?.checked)return;
   try{
@@ -1404,26 +1453,49 @@ function playSound(kind){
     if(!Ctx)return;
     audioContext=audioContext||new Ctx();
     if(audioContext.state==="suspended")audioContext.resume();
-    const now=audioContext.currentTime;
-    const notes=kind==="good"?[660,880]:kind==="bad"?[220,165]:kind==="capture"?[420,300]:kind==="end"?[523,659,784]:[360,460];
-    notes.forEach((freq,i)=>{
-      const osc=audioContext.createOscillator();
-      const gain=audioContext.createGain();
-      osc.type=kind==="bad"?"triangle":"sine";
-      osc.frequency.value=freq;
-      gain.gain.setValueAtTime(.0001,now+i*.075);
-      gain.gain.exponentialRampToValueAtTime(.09,now+i*.075+.012);
-      gain.gain.exponentialRampToValueAtTime(.0001,now+i*.075+.13);
-      osc.connect(gain);gain.connect(audioContext.destination);
-      osc.start(now+i*.075);osc.stop(now+i*.075+.15);
-    });
+    const ctx=audioContext,now=ctx.currentTime;
+    if(!woodNoiseBuffer){
+      const length=Math.floor(ctx.sampleRate*.12);
+      woodNoiseBuffer=ctx.createBuffer(1,length,ctx.sampleRate);
+      const data=woodNoiseBuffer.getChannelData(0);
+      for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*Math.pow(1-i/length,2);
+    }
+    function tap(at,volume,pitch,duration=.11){
+      const noise=ctx.createBufferSource();noise.buffer=woodNoiseBuffer;
+      const filter=ctx.createBiquadFilter();filter.type="lowpass";filter.frequency.value=kind==="capture"?1250:1900;
+      const ng=ctx.createGain();ng.gain.setValueAtTime(.0001,at);ng.gain.exponentialRampToValueAtTime(volume,at+.003);ng.gain.exponentialRampToValueAtTime(.0001,at+duration);
+      noise.connect(filter);filter.connect(ng);ng.connect(ctx.destination);noise.start(at);noise.stop(at+duration);
+      const osc=ctx.createOscillator(),og=ctx.createGain();osc.type="sine";
+      osc.frequency.setValueAtTime(pitch,at);osc.frequency.exponentialRampToValueAtTime(Math.max(65,pitch*.58),at+duration);
+      og.gain.setValueAtTime(.0001,at);og.gain.exponentialRampToValueAtTime(volume*.72,at+.004);og.gain.exponentialRampToValueAtTime(.0001,at+duration+.02);
+      osc.connect(og);og.connect(ctx.destination);osc.start(at);osc.stop(at+duration+.025);
+    }
+    function tone(at,freq,volume=.045,duration=.18){
+      const o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.value=freq;
+      g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(volume,at+.012);g.gain.exponentialRampToValueAtTime(.0001,at+duration);
+      o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+duration+.01);
+    }
+    if(kind==="capture"){
+      tap(now,.19,185,.16);tap(now+.045,.10,115,.13);
+    }else if(kind==="castle"){
+      tap(now,.12,245,.12);tap(now+.105,.13,205,.12);
+    }else if(kind==="check"){
+      tone(now,740,.055,.16);tone(now+.11,990,.05,.2);
+    }else if(kind==="end"){
+      tone(now,523,.055,.24);tone(now+.12,659,.055,.24);tone(now+.24,784,.06,.34);
+    }else if(kind==="bad"){
+      tone(now,250,.035,.13);tone(now+.1,185,.03,.16);
+    }else{
+      tap(now,.13,255,.115);
+    }
   }catch(e){}
 }
 function soundForMove(move,analysis){
+  // Board-event sounds take priority over move-quality ratings.
   if(move.san.includes("#"))playSound("end");
+  else if(move.san.includes("+"))playSound("check");
   else if(move.captured)playSound("capture");
-  else if(["Spectacular","Brilliant","Excellent","Very Good"].includes(analysis.rating))playSound("good");
-  else if(["Mistake","Blunder"].includes(analysis.rating))playSound("bad");
+  else if(move.san.startsWith("O-O"))playSound("castle");
   else playSound("move");
 }
 document.getElementById("copyFen").onclick=async()=>{
@@ -1703,7 +1775,7 @@ function renderRatingCounts(){
   const host=document.getElementById("ratingCounts");
   if(!host)return;
   if(!gameEnded){host.innerHTML="";return;}
-  const order=["Spectacular","Brilliant","Excellent","Very Good","Good","Dubious","Inaccuracy","Mistake","Blunder"];
+  const order=["Legendary","Spectacular","Brilliant","Best","Checkmate","Excellent","Good","Inaccuracy","Mistake","Blunder","Stalemate","Draw"];
   const sides=[{label:"YOU",color:human},{label:human==="w"?"AI (BLACK)":"AI (WHITE)",color:human==="w"?"b":"w"}];
   host.innerHTML=sides.map(side=>{
     const counts=order.map(name=>({name,count:records.filter(m=>m.color===side.color&&m.rating===name).length}));
@@ -1757,7 +1829,7 @@ function accuracyFor(color){
 function updateStats() {
   const humanMoves=records.filter(m=>m.color===human);
   const whiteAcc=accuracyFor("w"),blackAcc=accuracyFor("b"),humanAcc=accuracyFor(human);
-  const good=humanMoves.filter(m=>["Spectacular","Brilliant","Excellent","Very Good","Good"].includes(m.rating)).length;
+  const good=humanMoves.filter(m=>["Legendary","Spectacular","Brilliant","Best","Checkmate","Excellent","Very Good","Good"].includes(m.rating)).length;
   const bad=humanMoves.filter(m=>["Blunder","Mistake","Inaccuracy","Dubious"].includes(m.rating)).length;
   const avg=humanMoves.length?humanMoves.reduce((s,m)=>s+m.loss,0)/humanMoves.length:0;
   // A rough performance band only; it must not be presented as a real Elo calculation.
@@ -2289,22 +2361,22 @@ qid("createGame").onclick=()=>{if(typeof Peer==="undefined"){qid("onlineStatus")
  peer.on("connection",c=>{if(conn&&conn.open){c.close();return;}setConn(c);c.on("open",()=>{const mine=Math.random()<.5?"w":"b";c.send({t:"start",c:mine==="w"?"b":"w",tc:qid("tc").value});startOnlineGame(mine);});});};
 qid("joinGame").onclick=()=>{if(typeof Peer==="undefined")return;const code=qid("joinCode").value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){qid("onlineStatus").textContent="Enter the 5-character code.";return;}
  isHost=false;newPeer();peer.on("open",()=>{setConn(peer.connect("cxchess-"+code,{reliable:true}));qid("onlineStatus").textContent="Connecting…";});};
-function endOnline(title,detail){gameEnded=true;reviewMode=true;gameSaved=true;qid("resultTitle").textContent=title;qid("resultDetail").textContent=detail;qid("gameResult").style.display="flex";render();}
+function endOnline(title,detail,label){gameEnded=true;reviewMode=true;saveFinishedGame(label);qid("resultTitle").textContent=title;qid("resultDetail").textContent=detail;qid("gameResult").style.display="flex";render();}
 function onMsg(m){if(!m||typeof m!=="object")return;
  if(m.t==="start"){const v=String(m.tc);if(qid("tc").querySelector(`option[value="${v}"]`))qid("tc").value=v;startOnlineGame(m.c==="b"?"b":"w");}
  else if(m.t==="move"){if(!okSq(m.from)||!okSq(m.to)||gameEnded||chess.turn()===human)return;
   const before=chess.fen(),r=chess.move({from:m.from,to:m.to,promotion:"qrbn".includes(m.p)?m.p:undefined});if(!r){toast("Out-of-sync move rejected.");return;}
   const a=analyzeMove(before,r.san);records.push({san:r.san,from:r.from,to:r.to,piece:r.piece,color:r.color,...a});snapshots.push(chess.fen());sent=records.length;reviewIndex=records.length;
   soundForMove(r,a);animatePiece(r.from,r.to,r.piece,r.color);updateBookAndResult();}
- else if(m.t==="resign")endOnline("OPPONENT RESIGNED","You win!");
- else if(m.t==="draw")askConfirm("Draw offer","Your opponent offers a draw.","ACCEPT").then(ok=>{conn&&conn.send({t:ok?"drawYes":"drawNo"});if(ok)endOnline("DRAW AGREED","The game is drawn.");});
- else if(m.t==="drawYes")endOnline("DRAW AGREED","The game is drawn.");
+ else if(m.t==="resign")endOnline("OPPONENT RESIGNED","You win!","win");
+ else if(m.t==="draw")askConfirm("Draw offer","Your opponent offers a draw.","ACCEPT").then(ok=>{conn&&conn.send({t:ok?"drawYes":"drawNo"});if(ok)endOnline("DRAW AGREED","The game is drawn.","draw");});
+ else if(m.t==="drawYes")endOnline("DRAW AGREED","The game is drawn.","draw");
  else if(m.t==="drawNo")toast("Draw declined.");}
 function syncOut(){if(mode!=="online"||!conn)return;if(sent>records.length)sent=records.length;
  while(sent<records.length){const r=records[sent++];if(r.color===human&&conn.open){const p=(/=([QRBN])/.exec(r.san)||[])[1];conn.send({t:"move",from:r.from,to:r.to,p:p?p.toLowerCase():undefined});}}}
 const er=endByResignation;endByResignation=async function(){
  if(mode!=="online")return er();if(gameEnded||chess.game_over()||!conn)return;
- if(!await askConfirm("Resign this game?","You will lose the game.","RESIGN"))return;conn.send({t:"resign"});endOnline("YOU RESIGNED","You lost this game.");};
+ if(!await askConfirm("Resign this game?","You will lose the game.","RESIGN"))return;conn.send({t:"resign"});endOnline("YOU RESIGNED","You lost this game.","loss");};
 qid("resignBtn").onclick=endByResignation;
 const od=offerDraw;offerDraw=function(){if(mode!=="online")return od();if(gameEnded||!conn||!conn.open)return;conn.send({t:"draw"});toast("Draw offer sent.");};qid("drawOfferBtn").onclick=offerDraw;
 const uu=undo;undo=function(){if(mode==="online"){toast("Undo is off in online games.");return;}uu();};qid("undo").onclick=undo;
@@ -2312,7 +2384,7 @@ const pr=saveGame;saveGame=function(){if(mode==="online"){try{localStorage.remov
 const r2=qid("restart").onclick;
 qid("restart").onclick=async function(e){
  if(mode==="online"&&e&&e.isTrusted){if(isHost&&conn&&conn.open){const c=human==="w"?"b":"w";conn.send({t:"start",c:human,tc:qid("tc").value});startOnlineGame(c);}else toast("Only the host can start the next game.");return;}
- const res=await r2.call(this,e);if(records.length===0&&!gameEnded){setTC();if(mode==="online")gameSaved=true;}return res;};
+ const res=await r2.call(this,e);if(records.length===0&&!gameEnded){setTC();}return res;};
 qid("tc").addEventListener("change",()=>{if(mode==="ai"&&records.length<2){setTC();updateBars();}});
 const r3=render;render=function(){r3();try{syncOut();updateBars();}catch(e){}};
 if(/^#[A-Z0-9]{5}$/.test(location.hash)){setMode("online");qid("joinCode").value=location.hash.slice(1);toast("Press JOIN to enter the game.");}
@@ -2335,7 +2407,7 @@ qid("anaLock").after(Object.assign(document.createElement("div"),{id:"lossGraph"
 function drawGraph(){const el=qid("lossGraph");if(!el)return;if(!gameEnded||!records.length){el.innerHTML="";return;}
  const opp=human==="w"?"b":"w",f=v=>v===null?"--":v;
  el.innerHTML=`<div class="muted">Accuracy: You ${f(accuracyFor(human))}% · Opponent ${f(accuracyFor(opp))}%. Taller bar = bigger mistake. Click a bar to jump to that move.</div><div class="bars">`+
-  records.map((m,i)=>`<i${i+1===reviewIndex?' class="cur"':""} data-i="${i+1}" title="${i+1}. ${m.san} — ${m.rating}" style="height:${Math.max(4,Math.min(100,m.loss/3))}%;background:${ratingColors[m.rating]||"#888"}"></i>`).join("")+`</div>`;
+  records.map((m,i)=>`<i${i+1===reviewIndex?' class="cur"':""} data-i="${i+1}" title="${i+1}. ${m.san} — ${m.rating}" style="height:${Math.max(4,Math.min(100,m.dw!==undefined?m.dw*2.5:m.loss/3))}%;background:${ratingColors[m.rating]||"#888"}"></i>`).join("")+`</div>`;
  el.querySelectorAll("i").forEach(b=>b.onclick=()=>showReview(+b.dataset.i));}
 const sr=showReview;showReview=function(i){sr(i);drawGraph();};
 let prevEnded=false,prevLen=0;
@@ -2368,17 +2440,38 @@ function updateBars(){const bottom=flipped?"b":"w",top=bottom==="w"?"b":"w",L={w
 /* rating: result + final position + accuracy decide the change */
 let lastDelta=null;
 function saveFinishedGame(label){
- if(gameSaved)return;gameSaved=true;lastDelta=null;if(!currentUser||mode==="online")return;
+ if(gameSaved)return;
+ gameSaved=true;lastDelta=null;
+ if(!currentUser)return;
  const list=loadAccounts(),u=list.find(a=>a.username===currentUser);if(!u)return;
- const actual=label==="win"?1:label==="draw"?.5:0,exp=1/(1+Math.pow(10,(elo-u.elo)/400));
- const cp=(human==="w"?1:-1)*Math.max(-1500,Math.min(1500,evaluate())),pos=1/(1+Math.exp(-cp/300));
- const acc=accuracyFor(human),a=acc===null?.5:acc/100,K=u.elo<1000?32:24;
- let d=Math.round(K*(.7*actual+.2*pos+.1*a-exp));if(label==="win")d=Math.max(1,d);if(label==="loss")d=Math.min(-1,d);
- const old=u.elo;u.elo=Math.max(100,Math.min(3000,u.elo+d));d=u.elo-old;
- u.games=u.games||[];u.games.unshift({date:new Date().toISOString(),result:label,opponent:`Chess AI (${elo})`,change:d,accuracy:qid("accuracy").textContent,pgn:buildPgn(),records:records.slice(),snapshots:snapshots.slice(),finalFen:chess.fen()});
+ let d=0,opponentName="",rated=false;
+ if(mode==="online"){
+  // Each player updates their own locally stored rating using the opponent's announced rating.
+  const opponentElo=oppInfo&&oppInfo.elo;
+  opponentName=oppInfo&&oppInfo.name?oppInfo.name:"Online opponent";
+  if(Number.isFinite(opponentElo)&&opponentElo>=100&&opponentElo<=3000){
+   const actual=label==="win"?1:label==="draw"?.5:0;
+   const expected=1/(1+Math.pow(10,(opponentElo-u.elo)/400));
+   const k=u.elo<1000?32:24;
+   const old=u.elo;
+   d=Math.round(k*(actual-expected));
+   u.elo=Math.max(100,Math.min(3000,u.elo+d));
+   d=u.elo-old;rated=true;
+  }
+ }else{
+  const actual=label==="win"?1:label==="draw"?.5:0,exp=1/(1+Math.pow(10,(elo-u.elo)/400));
+  const cp=(human==="w"?1:-1)*Math.max(-1500,Math.min(1500,evaluate())),pos=1/(1+Math.exp(-cp/300));
+  const acc=accuracyFor(human),a=acc===null?.5:acc/100,K=u.elo<1000?32:24;
+  d=Math.round(K*(.7*actual+.2*pos+.1*a-exp));if(label==="win")d=Math.max(1,d);if(label==="loss")d=Math.min(-1,d);
+  const old=u.elo;u.elo=Math.max(100,Math.min(3000,u.elo+d));d=u.elo-old;
+  opponentName=`Chess AI (${elo})`;rated=true;
+ }
+ u.games=u.games||[];
+ u.games.unshift({date:new Date().toISOString(),result:label,opponent:opponentName,change:d,accuracy:qid("accuracy").textContent,pgn:buildPgn(),records:records.slice(),snapshots:snapshots.slice(),finalFen:chess.fen()});
  u.games=u.games.slice(0,100);u.wins=(u.wins||0)+(label==="win"?1:0);u.losses=(u.losses||0)+(label==="loss"?1:0);u.draws=(u.draws||0)+(label==="draw"?1:0);
  saveAccounts(list);renderProfile();lastDelta=d;
- setTimeout(()=>{qid("resultDetail").textContent+=` Rating ${d>=0?"+":""}${d} (now ${u.elo}).`;updateBars();},0);}
+ setTimeout(()=>{if(rated)qid("resultDetail").textContent+=` Rating ${d>=0?"+":""}${d} (now ${u.elo}).`;else if(mode==="online")qid("resultDetail").textContent+=" No rating change: your opponent has no available rating.";updateBars();},0);
+}
 /* profile: picture import, reset rating, auto sign-in */
 qid("profileStats").insertAdjacentHTML("afterend",'<p><label class="muted">PROFILE PICTURE <input id="picInput" type="file" accept="image/*"></label> <button id="picRemove">REMOVE PHOTO</button> <button id="resetElo">RESET RATING TO 100</button></p>');
 const rpOrig=renderProfile;renderProfile=function(){rpOrig();const a=currentAccount();if(!a)return;
@@ -2402,6 +2495,344 @@ const omOrig=onMsg;onMsg=function(m){
  omOrig(m);};
 try{const u=localStorage.getItem("chess_user");if(u&&loadAccounts().some(a=>a.username===u)){currentUser=u;renderProfile();}}catch(e){}
 render();
+</script>
+<div id="setModal" role="dialog" aria-modal="true"><div class="card"><h2>⚙ SETTINGS</h2>
+<label>Board colours <select id="sBoard"><option value="">Green (default)</option><option value="wood">Wood</option><option value="blue">Blue</option><option value="purple">Purple</option><option value="gray">Gray</option><option value="contrast">High contrast</option></select></label>
+<label>Accent colour <select id="sAcc"><option value="">Green (default)</option><option value="#4a90d9">Blue</option><option value="#9b59b6">Purple</option><option value="#e67e22">Orange</option><option value="#e84393">Pink</option></select></label>
+<label>Page background <select id="sBg"><option value="">Charcoal (default)</option><option value="midnight">Midnight blue</option><option value="black">Black</option></select></label>
+<label>Text &amp; interface size <select id="sScale"><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Extra large</option></select></label>
+<label><input type="checkbox" id="sVoice"> Coach voice (read analysis and lessons aloud)</label>
+<label>Voice speed <input type="range" id="sRate" min=".7" max="1.4" step=".1" value="1" style="width:100%"></label>
+<label><input type="checkbox" id="sCat" checked> Show Mittens the coach</label>
+<p class="muted">Shortcuts: <b>S</b> settings · <b>V</b> voice · <b>Z</b> zen mode (hide the sidebar)</p>
+<button id="sClose">DONE</button></div></div>
+<div id="mittens"><div id="catFace" title="Pet Mittens">😺</div><div id="catBubble"></div><button id="catVoice" title="Coach voice on/off">🔇</button></div>
+<script>
+/* ===== v6: settings, Mittens the coach (with speech), random matchmaking, opening pill, easter eggs ===== */
+const UI={board:"",acc:"",bg:"",scale:"1",voice:false,rate:1,cat:true};
+const BOARDS={wood:["#f0d9b5","#b58863"],blue:["#dee3e6","#8ca2ad"],purple:["#efe9f4","#8b6aa8"],gray:["#e6e6e6","#8a8a8a"],contrast:["#ffffff","#3f7d3f"]};
+function applyUI(){const r=document.documentElement,b=BOARDS[UI.board];
+ b?(r.style.setProperty("--lt",b[0]),r.style.setProperty("--dk",b[1])):(r.style.removeProperty("--lt"),r.style.removeProperty("--dk"));
+ UI.acc?r.style.setProperty("--acc",UI.acc):r.style.removeProperty("--acc");
+ UI.bg?r.dataset.bg=UI.bg:delete r.dataset.bg;UI.board==="contrast"?r.dataset.hc="1":delete r.dataset.hc;
+ document.body.style.zoom=UI.scale;qid("mittens").style.display=UI.cat?"flex":"none";qid("catVoice").textContent=UI.voice?"🔊":"🔇";
+ qid("sBoard").value=UI.board;qid("sAcc").value=UI.acc;qid("sBg").value=UI.bg;qid("sScale").value=UI.scale;qid("sVoice").checked=UI.voice;qid("sRate").value=UI.rate;qid("sCat").checked=UI.cat;
+ try{localStorage.setItem("chess_ui_v6",JSON.stringify(UI));}catch(e){}}
+try{Object.assign(UI,JSON.parse(localStorage.getItem("chess_ui_v6")||"{}"));}catch(e){}
+document.querySelector(".tabbar").insertAdjacentHTML("beforeend",'<button id="settingsBtn" title="Settings (S)">⚙ SETTINGS</button>');
+qid("settingsBtn").onclick=()=>{qid("setModal").style.display="flex";};qid("sClose").onclick=()=>{qid("setModal").style.display="none";};
+[["sBoard","board"],["sAcc","acc"],["sBg","bg"],["sScale","scale"]].forEach(([id,k])=>qid(id).onchange=e=>{UI[k]=e.target.value;applyUI();});
+qid("sVoice").onchange=e=>{UI.voice=e.target.checked;applyUI();if(UI.voice)say("Voice is on. I'll read my coaching out loud.","😸");};
+qid("sRate").oninput=e=>{UI.rate=+e.target.value;applyUI();};qid("sCat").onchange=e=>{UI.cat=e.target.checked;applyUI();};
+qid("catVoice").onclick=()=>{UI.voice=!UI.voice;applyUI();toast(UI.voice?"Coach voice on":"Coach voice off");};
+/* Mittens */
+let catTimer=null,catClicks=0,idleT=null;
+function speak(t){if(!UI.voice||!("speechSynthesis" in window)||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[\u2654-\u265F]/g,"").slice(0,420));u.rate=UI.rate;u.pitch=1.3;speechSynthesis.speak(u);}catch(e){}}
+function say(text,mood,quiet){if(!text)return;qid("catFace").textContent=mood||"😺";const b=qid("catBubble");b.textContent=text.length>260?text.slice(0,257)+"…":text;b.classList.add("show");
+ clearTimeout(catTimer);catTimer=setTimeout(()=>{b.classList.remove("show");qid("catFace").textContent="😺";},Math.min(14000,4000+text.length*45));if(!quiet)speak(text);wake();}
+function moodOf(t){return/blunder|mistake|inaccura|miss|lost|wrong|not quite|try again/i.test(t)?"😿":/brilliant|spectacular|excellent|great|best|correct|well done|nice|checkmate/i.test(t)?"😸":"😺";}
+qid("catBubble").onclick=()=>speak(qid("catBubble").textContent);
+function hearts(x,y,e="💖"){for(let i=0;i<5;i++){const s=document.createElement("span");s.className="heart";s.textContent=e;s.style.left=x+(Math.random()*60-30)+"px";s.style.top=y+"px";s.style.animationDelay=i*.12+"s";document.body.appendChild(s);setTimeout(()=>s.remove(),2200);}}
+qid("catFace").onclick=e=>{catClicks++;const r=e.target.getBoundingClientRect();hearts(r.left,r.top);
+ if(catClicks===5)say("Purrrrr… that's the spot. You may continue.","😻");
+ else if(catClicks===10){say("Okay okay, here is a fish for you!","😹");hearts(r.left,r.top-40,"🐟");}
+ else if(catClicks===20){say("Secret level unlocked: you are now Chief Cat Petter.","😼");document.documentElement.classList.add("rainbow");setTimeout(()=>document.documentElement.classList.remove("rainbow"),6000);}
+ else say(["Meow!","Mrrp?","Purr…","Did someone say tuna?","I only play 1.e4, paws down."][Math.floor(Math.random()*5)],"😺",true);};
+function wake(){clearTimeout(idleT);idleT=setTimeout(()=>{qid("catFace").textContent="😴";const b=qid("catBubble");b.textContent="zzz…";b.classList.add("show");setTimeout(()=>b.classList.remove("show"),3000);},90000);}
+function watch(id,fn,needEnded){const el=qid(id);if(!el)return;let last="";new MutationObserver(()=>{const t=el.textContent.trim();if(t&&t!==last){last=t;if(!needEnded||gameEnded)fn(t);}}).observe(el,{childList:true,subtree:true,characterData:true});}
+watch("analysis",t=>say(t,moodOf(t)),true);
+["lessonStory","lessonFeedback","lessonHint","puzzleFeedback"].forEach(id=>watch(id,t=>say(t,moodOf(t))));
+watch("resultTitle",()=>say("Good game! Open the ANALYSIS tab and I'll walk you through it.","😺"));
+const sfmOrig=soundForMove;soundForMove=function(m,a){sfmOrig(m,a);
+ if(m.san.includes("#")){if(m.piece==="p")say("A PAWN delivered mate?! Absolutely purrfect.","😻");else if(records.length<=8)say("Mate in a flash! Even I blinked.","🙀");}};
+/* opening pill + zen + shortcuts */
+board.parentNode.insertBefore(Object.assign(document.createElement("div"),{id:"openPill"}),qid("topBar"));
+const r6=render;render=function(){r6();try{const o=qid("opening").textContent.replace("Opening: ","");qid("openPill").textContent=o?"📖 "+o:"";}catch(e){}};
+const kon=[38,38,40,40,37,39,37,39,66,65];let ki=0;
+addEventListener("keydown",e=>{ki=e.keyCode===kon[ki]?ki+1:(e.keyCode===kon[0]?1:0);if(ki===kon.length){ki=0;document.documentElement.classList.add("rainbow");say("🌈 Konami cat mode! Mittens approves.","😹");setTimeout(()=>document.documentElement.classList.remove("rainbow"),8000);}
+ if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName||""))return;
+ const k=e.key.toLowerCase();if(k==="s")qid("setModal").style.display="flex";else if(k==="v")qid("catVoice").click();else if(k==="z")document.documentElement.classList.toggle("zen");else if(k==="escape")qid("setModal").style.display="none";});
+/* random matchmaking: players wait on shared rating-bucket ids and probe neighbours; gives up after 20 s */
+let mm=null,gotStart=false;
+const ost=t=>{qid("onlineStatus").textContent=t;};
+qid("createGame").before(Object.assign(document.createElement("button"),{id:"findMatch",textContent:"🎲 FIND RANDOM MATCH"}),document.createElement("br"));
+function mmEnd(keep){if(!mm)return;clearInterval(mm.iv);clearInterval(mm.tick);clearTimeout(mm.to);[mm.wait,mm.probe].forEach(p=>{if(p&&p!==keep){try{p.destroy();}catch(e){}}});mm=null;qid("findMatch").textContent="🎲 FIND RANDOM MATCH";}
+const sogOrig=startOnlineGame;startOnlineGame=function(c){gotStart=true;sogOrig(c);};
+const lo3=leaveOnline;leaveOnline=function(){if(mm)mmEnd(null);lo3();};
+qid("findMatch").onclick=()=>{
+ if(mm){mmEnd(null);ost("Search cancelled.");return;}
+ if(typeof Peer==="undefined"){ost("Online library not loaded. Host the page and check your connection.");return;}
+ if(mode!=="online")setMode("online");leaveOnline();
+ const me=currentAccount(),b=Math.floor((me?me.elo:400)/200),myId="cxq-"+b;let waiting=false;
+ mm={t0:Date.now(),done:false};qid("findMatch").textContent="✖ CANCEL SEARCH";
+ const wait=new Peer(myId),probe=new Peer();mm.wait=wait;mm.probe=probe;
+ wait.on("open",()=>{waiting=true;});wait.on("error",()=>{waiting=false;});
+ wait.on("connection",c=>{if(!mm||mm.done){c.close();return;}mm.done=true;mmEnd(wait);peer=wait;isHost=true;setConn(c);
+  c.on("open",()=>{const mine=Math.random()<.5?"w":"b";c.send({t:"start",c:mine==="w"?"b":"w",tc:qid("tc").value});startOnlineGame(mine);});});
+ probe.on("error",()=>{});
+ const tryIds=()=>{if(!mm||mm.done)return;const el=(Date.now()-mm.t0)/1000,span=el<5?0:el<11?1:2,ids=[b];
+  for(let d=1;d<=span;d++)ids.push(b-d,b+d);
+  ids.filter(x=>x>=0).forEach(x=>{const id="cxq-"+x;if(id===myId&&waiting)return;const c=probe.connect(id,{reliable:true});
+   c.on("open",()=>{if(!mm||mm.done){c.close();return;}mm.done=true;mmEnd(probe);peer=probe;isHost=false;gotStart=false;setConn(c);sendHello();
+    setTimeout(()=>{if(!gotStart&&conn===c){leaveOnline();ost("Match failed to start. Press FIND RANDOM MATCH again.");}},6000);});});};
+ probe.on("open",()=>{tryIds();if(mm)mm.iv=setInterval(tryIds,2500);});
+ mm.tick=setInterval(()=>ost("Searching for an opponent near your rating… "+Math.max(0,20-Math.round((Date.now()-mm.t0)/1000))+"s"),500);
+ mm.to=setTimeout(()=>{mmEnd(null);ost("No opponent found in 20 seconds. Try again, or press CREATE GAME to invite a friend.");toast("No match found.");},20000);};
+applyUI();say("Meow! I'm Mittens, your coach. Press V to hear me, or click me for a pet.","😺",true);wake();
+</script>
+<script type="text/plain" id="workerSrc">importScripts("https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js");
+let E,values,personality="balanced",elo=1200,thinkTime=600,nodes=0,deadline=0,aborted=false;
+const stm=()=>E.turn()==="w"?1:-1;
+function evalStatic(){
+ const b=E.board(),P=[],pf={w:[0,0,0,0,0,0,0,0],b:[0,0,0,0,0,0,0,0]};let npm=0;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(!p)continue;P.push([p,r,c]);if(p.type==="p")pf[p.color][c]++;else if(p.type!=="k")npm+=values[p.type];}
+ const end=npm<2600;let s=0,bw=0,bb=0;
+ for(const [p,r,c] of P){
+  const w=p.color==="w",t=p.type,cen=3.5-Math.abs(3.5-c)-Math.abs(3.5-r),adv=w?7-r:r;let v=values[t];
+  if(t==="p"){v+=cen*6+adv*(end?10:5);if(pf[p.color][c]>1)v-=10;}
+  else if(t==="n")v+=cen*10;
+  else if(t==="b"){v+=cen*8;w?bw++:bb++;}
+  else if(t==="r"){if(!pf[p.color][c])v+=pf[w?"b":"w"][c]?10:20;if(adv===6)v+=15;}
+  else if(t==="q")v+=cen*2;
+  else{v=end?cen*12:-cen*6+(adv===0?15:0);}
+  s+=w?v:-v;
+ }
+ if(bw>1)s+=30;if(bb>1)s-=30;return s;
+}
+function evaluate(){if(E.in_checkmate())return E.turn()==="w"?-100000:100000;if(E.in_draw())return 0;return evalStatic();}
+function orderMoves(ms){for(const m of ms)m._s=(m.captured?10*values[m.captured]-values[m.piece]/10+1000:0)+(m.promotion?900:0)+(m.san.includes("+")?50:0);return ms.sort((a,b)=>b._s-a._s);}
+function qsearch(alpha,beta,ply){
+ const stand=stm()*evalStatic();if(stand>=beta)return stand;if(alpha<stand)alpha=stand;if(ply>6)return stand;
+ for(const m of orderMoves(E.moves({verbose:true}).filter(m=>m.captured||m.promotion))){E.move(m);const s=-qsearch(-beta,-alpha,ply+1);E.undo();if(s>=beta)return s;if(s>alpha)alpha=s;}
+ return alpha;
+}
+function negamax(depth,alpha,beta,ply){
+ if((++nodes&255)===0&&Date.now()>deadline)aborted=true;if(aborted)return 0;
+ const ms=E.moves({verbose:true});
+ if(!ms.length)return E.in_check()?-100000+ply:0;
+ if(depth<=0)return qsearch(alpha,beta,0);
+ let best=-Infinity;
+ for(const m of orderMoves(ms)){E.move(m);const s=-negamax(depth-1,-beta,-alpha,ply+1);E.undo();if(aborted)return 0;if(s>best)best=s;if(best>alpha)alpha=best;if(alpha>=beta)break;}
+ return best;
+}
+function bestMove(depth,budget=220){
+ const ms=E.moves({verbose:true});if(!ms.length)return null;
+ const side=stm();nodes=0;aborted=false;deadline=Date.now()+budget;
+ let ordered=orderMoves(ms),best=null,bestScore=0;
+ for(let d=1;d<=depth;d++){
+  let cur=null,curScore=-Infinity,alpha=-1e9;
+  for(const m of ordered){E.move(m);const s=-negamax(d-1,-1e9,-alpha,1);E.undo();if(aborted)break;if(s>curScore){curScore=s;cur=m;}if(s>alpha)alpha=s;}
+  if(aborted){if(!best&&cur){best=cur;bestScore=curScore;}break;}
+  best=cur;bestScore=curScore;ordered=[best,...ordered.filter(x=>x!==best)];
+ }
+ if(!best){best=ordered[0];bestScore=0;}
+ return {move:best,score:side*bestScore};
+}
+function rootScores(depth,budget){
+ nodes=0;aborted=false;deadline=Date.now()+budget;let out=[],timedOut=false;
+ for(const m of orderMoves(E.moves({verbose:true}))){
+  E.move(m);let s=null;
+  if(!timedOut){s=-negamax(depth-1,-1e9,1e9,1);if(aborted){timedOut=true;aborted=false;s=null;}}
+  if(s===null)s=-qsearch(-1e9,1e9,0);
+  E.undo();out.push({m,score:s});
+ }
+ return out;
+}
+function personalityBonus(m){const chk=m.san.includes("+"),cap=!!m.captured;
+ switch(personality){
+  case"aggressive":return(cap?25:0)+(chk?35:0);
+  case"defensive":return(m.piece==="k"&&!m.flags.includes("k")&&!m.flags.includes("q"))?-15:(cap?5:0);
+  case"positional":return((m.piece==="n"||m.piece==="b")?15:0)+((m.piece==="p"&&["d4","e4","d5","e5"].includes(m.to))?15:0);
+  case"tactical":return(cap?30:0)+(chk?45:0)+(m.promotion?60:0);
+ }return 0;}
+function chooseAiMove(){
+ const depth=elo<350?1:elo<800?2:elo<1300?3:elo<1700?4:5,budget=Math.max(300,thinkTime);
+ if(elo>=1500&&personality==="balanced")return bestMove(depth,budget).move;
+ const sc=rootScores(Math.min(depth,3),budget);sc.forEach(x=>x.v=x.score+personalityBonus(x.m));sc.sort((a,b)=>b.v-a.v);
+ const margin=Math.max(0,(2000-elo)/2000)*500,pool=sc.filter(x=>x.v>=sc[0].v-margin);
+ return pool[Math.floor(Math.pow(Math.random(),2)*pool.length)].m;
+}
+
+function chooseAiMove(){
+ const depth=elo<600?2:elo<1400?3:elo<1700?4:5,budget=Math.max(250,thinkTime*.8);
+ if(elo>=1500&&personality==="balanced")return bestMove(depth,budget).move;
+ const sc=rootScores(Math.min(depth,3),budget);sc.forEach(x=>x.v=x.score+personalityBonus(x.m));sc.sort((a,b)=>b.v-a.v);
+ const slip=Math.random()<Math.max(0,(1000-elo)/1000)*.3,margin=slip?340:20+Math.max(0,(2000-elo)/2000)*100;
+ const pool=sc.filter(x=>x.v>=sc[0].v-margin);return pool[Math.floor(Math.pow(Math.random(),2)*pool.length)].m;}
+
+onmessage=e=>{const d=e.data;values=d.values;personality=d.personality;elo=d.elo;thinkTime=d.thinkTime;E=new Chess(d.fen);let m=null;try{m=chooseAiMove();}catch(x){}postMessage({id:d.id,m:m?{from:m.from,to:m.to,promotion:m.promotion}:null});};
+</script>
+<div id="retryModal"><div class="card"><h2>Try again</h2><p id="retryMsg"></p><div id="retryBoard"></div><button id="retryShow">SHOW ANSWER</button> <button id="retryReset">RESET</button> <button id="retryClose">CLOSE</button></div></div>
+<div id="welcome"><div class="card"><h2>♞ Welcome!</h2><p>How comfortable are you with chess? I'll set things up for you. You can change this any time in ⚙ SETTINGS.</p>
+<button data-lv="beginner">I'm new to chess</button><button data-lv="casual">I play casually</button><button data-lv="expert">I'm experienced</button></div></div>
+<script>
+/* ===== v7: background engine, natural coach, hidden best move, turning points, retry, skill presets ===== */
+let W=null,wid=0;const pend=new Map();
+try{W=new Worker(URL.createObjectURL(new Blob([qid("workerSrc").textContent],{type:"text/javascript"})));
+ W.onmessage=e=>{const p=pend.get(e.data.id);if(p){clearTimeout(p.t);pend.delete(e.data.id);p.res(e.data.m);}};W.onerror=()=>{W=null;};}catch(e){W=null;}
+function askWorker(d){return new Promise((res,rej)=>{if(!W)return rej();const id=++wid,t=setTimeout(()=>{pend.delete(id);rej();},d.thinkTime+5000);pend.set(id,{res,t});W.postMessage({...d,id});});}
+async function aiTurn(){
+ if(mode==="online")return;
+ reviewMode=false;reviewSuggestion=null;thinking=true;render();
+ const startFen=chess.fen(),t0=Date.now();await sleep(40);if(chess.fen()!==startFen)return;
+ let move=null;if(chess.history().length<10)move=chooseBookMove();
+ if(!move&&chess.moves().length){
+  try{const r=await askWorker({fen:startFen,values,personality,elo,thinkTime});if(r)move=chess.moves({verbose:true}).find(x=>x.from===r.from&&x.to===r.to&&(!r.promotion||x.promotion===r.promotion));}catch(e){}
+  if(chess.fen()!==startFen||gameEnded)return;if(!move)move=chooseAiMove();}
+ const wait=thinkTime-(Date.now()-t0);if(wait>0)await sleep(wait);if(chess.fen()!==startFen||gameEnded)return;
+ if(move){const before=chess.fen(),result=chess.move(move),a=analyzeMove(before,result.san);
+  records.push({san:result.san,from:result.from,to:result.to,piece:result.piece,color:result.color,...a});snapshots.push(chess.fen());soundForMove(result,a);}
+ thinking=false;reviewIndex=records.length;if(move)animatePiece(move.from,move.to,move.piece,move.color);else render();updateBookAndResult();}
+/* coach: talks about the move played, never names the best move */
+const sayOrig=say;say=function(t,m,q){if(/^(MOVE:|Starting position|Best move)/.test(t))return;sayOrig(t,m,q);};
+const PN={p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"},BADR=["Blunder","Mistake","Inaccuracy","Dubious"],GOODR=["Brilliant","Spectacular","Excellent","Very Good","Good"];
+const pk=(a,i)=>a[i%a.length];
+function coachComment(i){const m=records[i-1];if(!m)return"";const you=m.color===human,S=you?"You":"They",P=you?"your":"their",bad=BADR.includes(m.rating),good=GOODR.includes(m.rating);
+ let mv,after;try{const b=new Chess(snapshots[i-1]);mv=b.move(m.san);after=new Chess(snapshots[i]);}catch(e){}if(!mv)return"";
+ if(m.san.includes("#"))return you?"Checkmate! A clean finish. Well done!":"Checkmate. That ends the game, but every loss teaches something.";
+ const intro=you?(bad?pk(["Hmm, careful with this one.","I'd think twice about this move.","This one worries me a little."],i):good?pk(["Nice move.","Good choice.","I like this one.","Well played."],i):pk(["Okay, that's reasonable.","That works.","A steady move."],i)):(bad?"Your opponent slipped a little here.":good?"That was a good move from your opponent.":"A normal move from your opponent.");
+ const parts=[],mover=PN[m.piece],opp=after.moves({verbose:true}),back=opp.some(x=>x.to===m.to&&x.captured);
+ if(mv.flags.includes("k")||mv.flags.includes("q"))parts.push(`${S} castled, which tucks ${P} king away and brings the rook into play.`);
+ else if(mv.captured)parts.push(`${S} took a ${PN[mv.captured]} with ${P} ${mover}${back?", but it can be taken back, so it's a trade":" and nothing can punish it right away"}.`);
+ else if(mv.promotion)parts.push(`${S} promoted the pawn, which is a huge boost in power.`);
+ if(m.san.includes("+"))parts.push("The check forces a reply, so the initiative stays with the mover.");
+ if(!parts.length){
+  if(i<=14&&(m.piece==="n"||m.piece==="b")&&"18".includes(mv.from[1]))parts.push(`Developing the ${mover} gets another piece into the game.`);
+  else if(m.piece==="p"&&["d4","e4","d5","e5"].includes(mv.to))parts.push("Claiming space in the center is always a sound idea.");
+  else if(m.piece==="q"&&i<=10)parts.push("Early queen moves can get chased around, so watch for harassment.");
+  else if(m.piece==="k")parts.push("Walking the king around by hand can leave it exposed.");
+  else if(m.piece==="r"&&i<=14)parts.push("Rooks work best once the center opens up.");
+  else parts.push(pk(["It keeps things flexible.","It's a quiet move that changes the structure a little.","It shifts the balance slowly."],i));}
+ if(bad){const hang=opp.filter(x=>x.captured).sort((a,b)=>values[b.captured]-values[a.captured])[0];
+  if(hang&&values[hang.captured]>=300)parts.push(`${P[0].toUpperCase()+P.slice(1)} ${PN[hang.captured]} on ${hang.to} can now be captured.`);
+  else parts.push(you?"Before moving, ask what your opponent is threatening.":"That gives you chances to take over.");}
+ return intro+" "+parts.join(" ");}
+function showReview(index){
+ if(!gameEnded)return;if(watching)stopWatch();reviewMode=true;
+ reviewIndex=Math.max(0,Math.min(records.length,index));chess.load(snapshots[reviewIndex]);selected=null;reviewSuggestion=null;
+ const m=records[reviewIndex-1],a=qid("analysis");
+ if(m){const c=coachComment(reviewIndex);
+  a.innerHTML=`<b>MOVE:</b> ${escH(m.san)}<br><b>RATING:</b> <span class="rating">${ratingMarks[m.rating]||""} ${escH(m.rating)}</span><br><b>ESTIMATED EVALUATION LOSS:</b> ${m.loss} centipawns<hr><b>Coach:</b> ${escH(c)}`;
+  if(!window.quietReview)sayOrig(c,BADR.includes(m.rating)?"😿":GOODR.includes(m.rating)?"😸":"😺");
+ }else a.textContent="Starting position. Choose a move from the game list to review it.";
+ qid("watchStatus").textContent="Reviewing move "+reviewIndex+" / "+records.length;
+ render();bookGuidance();threatSummary();drawGraph();}
+function drawBestMove(){
+ if(!analysisAllowed())return;const idx=reviewIndex,a=qid("analysis"),prev=E;
+ E=new Chess(idx>0?snapshots[idx-1]:chess.fen());const r=bestMove(3,700);E=prev;
+ if(!r||!r.move){a.textContent="No legal move available.";return;}
+ reviewSuggestion={from:r.move.from,to:r.move.to,san:r.move.san};const m=records[idx-1];
+ a.insertAdjacentHTML("beforeend",`<hr><b>Best move:</b> ${m&&m.san===r.move.san?"you found it!":escH(r.move.san)+" (blue = start, green = destination)"}`);render();}
+qid("bestMoveBtn").onclick=drawBestMove;
+qid("bestMoveBtn").after(Object.assign(document.createElement("button"),{id:"retryBtn",textContent:"RETRY THIS MOVE",onclick:()=>openRetry(reviewIndex)}));
+/* retry a mistake on a small board */
+let R=null;
+function openRetry(idx){const m=records[idx-1];if(!m||m.color!==human||!BADR.includes(m.rating)){toast("Retry works on your own mistakes. Pick one under Turning points or on the graph.");return;}
+ R={idx,fen:snapshots[idx-1],g:new Chess(snapshots[idx-1]),sel:null,hint:null};qid("retryMsg").textContent="That move lost ground. Find a better one for "+(human==="w"?"White":"Black")+".";qid("retryModal").style.display="flex";drawRetry();}
+function drawRetry(){const g=R.g,ranks=human==="w"?[8,7,6,5,4,3,2,1]:[1,2,3,4,5,6,7,8],files=human==="w"?"abcdefgh":"hgfedcba",legal=R.sel?g.moves({square:R.sel,verbose:true}).map(x=>x.to):[];let h="";
+ ranks.forEach((r,ri)=>[...files].forEach((f,fi)=>{const s=f+r,p=g.get(s);h+=`<div class="rsq ${(ri+fi)%2?"dark":"light"}${R.sel===s?" sel":""}${legal.includes(s)?" dot":""}${R.hint&&(R.hint.from===s||R.hint.to===s)?" hint":""}" data-s="${s}">${p?`<span class="${p.color==="w"?"white-piece":"black-piece"}">${symbols[p.color+p.type]}</span>`:""}</div>`;}));
+ const el=qid("retryBoard");el.innerHTML=h;el.querySelectorAll(".rsq").forEach(c=>c.onclick=()=>retryClick(c.dataset.s));}
+function retryClick(s){const g=R.g;if(g.turn()!==human)return;const p=g.get(s);
+ if(R.sel&&s!==R.sel){const mv=g.move({from:R.sel,to:s,promotion:"q"});if(mv){g.undo();judgeRetry(mv);return;}}
+ R.sel=p&&p.color===human?s:null;drawRetry();}
+function judgeRetry(mv){const sign=human==="w"?1:-1,prev=E;let loss=999;
+ try{E=new Chess(R.fen);const b=bestMove(2,500),bm=sign*(b?b.score:0);E=new Chess(R.fen);E.move({from:mv.from,to:mv.to,promotion:mv.promotion});nodes=0;aborted=false;deadline=Date.now()+500;
+  loss=bm-(-negamax(1,-1e9,1e9,1));if(b&&b.move&&b.move.san===mv.san)loss=0;}catch(e){}E=prev;
+ if(loss<=60){R.g.move({from:mv.from,to:mv.to,promotion:mv.promotion});R.sel=null;qid("retryMsg").textContent="Much better! That move holds up. Nice work.";say("That's the kind of move I like to see!","😻");}
+ else{R.sel=null;qid("retryMsg").textContent="Not quite. That still lets your opponent get something. Try another move.";}
+ drawRetry();}
+qid("retryShow").onclick=()=>{const prev=E;E=new Chess(R.fen);const b=bestMove(3,700);E=prev;if(b&&b.move){R.hint=b.move;qid("retryMsg").textContent="A stronger move was "+b.move.san+" (highlighted).";drawRetry();}};
+qid("retryReset").onclick=()=>{R.g=new Chess(R.fen);R.sel=null;R.hint=null;qid("retryMsg").textContent="Find a better move.";drawRetry();};
+qid("retryClose").onclick=()=>{qid("retryModal").style.display="none";};
+/* mistake graph + turning points */
+function drawGraph(){const el=qid("lossGraph");if(!el)return;if(!gameEnded||!records.length){el.innerHTML="";return;}
+ const opp=human==="w"?"b":"w",f=v=>v===null?"--":v,mine=records.map((m,i)=>({m,i})).filter(x=>x.m.color===human);
+ const worst=[...mine].sort((a,b)=>b.m.loss-a.m.loss).filter(x=>(x.m.dw!==undefined?x.m.dw>=9:x.m.loss>=60)).slice(0,3),star=mine.find(x=>["Legendary","Spectacular","Brilliant"].includes(x.m.rating));
+ const row=(x,retry)=>`<div class="kp"><button data-go="${x.i+1}">${Math.floor(x.i/2)+1}${x.m.color==="w"?".":"..."} ${escH(x.m.san)} · ${escH(x.m.rating)}</button>${retry?`<button data-retry="${x.i+1}">RETRY</button>`:""}</div>`;
+ el.innerHTML=`<div class="muted">Accuracy: You ${f(accuracyFor(human))}% · Opponent ${f(accuracyFor(opp))}%. Taller bar = bigger mistake. Click a bar to jump to that move.</div><div class="bars">`+
+  records.map((m,i)=>`<i${i+1===reviewIndex?' class="cur"':""} data-i="${i+1}" title="${i+1}. ${escH(m.san)} — ${escH(m.rating)}" style="height:${Math.max(4,Math.min(100,m.loss/3))}%;background:${ratingColors[m.rating]||"#888"}"></i>`).join("")+`</div>`+
+  `<div class="muted"><b>TURNING POINTS</b></div>`+(worst.length?worst.map(x=>row(x,true)).join(""):`<div class="muted">No big mistakes. Clean game!</div>`)+(star?`<div class="muted"><b>BEST MOMENT</b></div>`+row(star,false):"");
+ el.querySelectorAll("i").forEach(b=>b.onclick=()=>showReview(+b.dataset.i));
+ el.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>showReview(+b.dataset.go));
+ el.querySelectorAll("[data-retry]").forEach(b=>b.onclick=()=>{showReview(+b.dataset.retry);openRetry(+b.dataset.retry);});}
+/* skill presets, legal-move dots, disconnect claim */
+function setLevel(l){const P={beginner:{e:300,aq:true,cat:true,dots:true},casual:{e:1000,aq:false,cat:true,dots:true},expert:{e:1700,aq:false,cat:false,dots:false}}[l];if(!P)return;
+ elo=P.e;qid("elo").value=elo;qid("eloValue").textContent=elo;qid("autoQueen").checked=P.aq;UI.cat=P.cat;UI.dots=P.dots;applyUI();saveSettings();qid("sLevel").value=l;}
+const applyUIOrig=applyUI;applyUI=function(){applyUIOrig();document.documentElement.toggleAttribute("data-nodots",UI.dots===false);const d=qid("sDots");if(d)d.checked=UI.dots!==false;};
+qid("setModal").querySelector("h2").insertAdjacentHTML("afterend",'<label>Skill preset <select id="sLevel"><option value="">Choose…</option><option value="beginner">Beginner (easy bot, coach on)</option><option value="casual">Casual</option><option value="expert">Experienced (strong bot, coach off)</option></select></label><label><input type="checkbox" id="sDots" checked> Show legal-move dots</label>');
+qid("sLevel").onchange=e=>setLevel(e.target.value);qid("sDots").onchange=e=>{UI.dots=e.target.checked;applyUI();};
+qid("welcome").querySelectorAll("[data-lv]").forEach(b=>b.onclick=()=>{setLevel(b.dataset.lv);qid("welcome").style.display="none";try{localStorage.setItem("chess_welcomed","1");}catch(e){}});
+try{if(!localStorage.getItem("chess_welcomed"))qid("welcome").style.display="flex";}catch(e){}
+const sc7=setConn;setConn=function(c){sc7(c);c.on("close",()=>{if(mode==="online"&&!gameEnded&&records.length>1&&conn===c)askConfirm("Opponent disconnected","Their connection dropped. Claim the win?","CLAIM WIN").then(ok=>{if(ok&&!gameEnded)endOnline("OPPONENT LEFT","You win by disconnection.","win");});});};
+applyUI();
+</script>
+<script>
+/* ===== v8: win-probability ratings, background analysis worker, collapsible analysis, bug fixes ===== */
+var quietReview=false;
+GOODR.push("Legendary","Best","Checkmate");
+const WEXTRA=`
+const baseHandler=onmessage;
+onmessage=e=>{const d=e.data;if(d.type!=="an")return baseHandler(e);values=d.values;const out={id:d.id};
+ try{E=new Chess(d.before);const b=bestMove(d.depth,d.budget);out.sb=b?b.score:evaluate();out.best=b&&b.move?b.move.san:null;
+  const pl=E.move(d.san);out.ok=!!pl;if(pl){const r=bestMove(d.depth,d.budget);out.sa=r?r.score:evaluate();}}catch(x){out.err=1;}
+ postMessage(out);};`;
+let W2=null;const pend2=new Map();
+try{W2=new Worker(URL.createObjectURL(new Blob([qid("workerSrc").textContent+WEXTRA],{type:"text/javascript"})));
+ W2.onmessage=e=>{const p=pend2.get(e.data.id);if(p){clearTimeout(p.t);pend2.delete(e.data.id);p.res(e.data);}};W2.onerror=()=>{W2=null;};}catch(e){W2=null;}
+function anWorker(j){return new Promise((res,rej)=>{if(!W2)return rej();const id=++wid,t=setTimeout(()=>{pend2.delete(id);rej();},9000);pend2.set(id,{res,t});W2.postMessage({type:"an",id,before:j.before,san:j.san,values,depth:3,budget:160});});}
+function anSync(j){const prev=E;try{E=new Chess(j.before);const b=bestMove(2,70),out={ok:true,sb:b?b.score:evaluate(),best:b&&b.move?b.move.san:null};E.move(j.san);const r=bestMove(2,70);out.sa=r?r.score:evaluate();return out;}catch(e){return{err:1};}finally{E=prev;}}
+const wp=x=>1/(1+Math.exp(-Math.max(-3000,Math.min(3000,x))/400));
+function sacSize(j){try{const g=new Chess(j.before),mv=g.move(j.san);if(!mv)return 0;let best=0;
+ for(const x of g.moves({verbose:true})){if(!x.captured)continue;const g2=new Chess(g.fen());g2.move(x);const back=g2.moves({verbose:true}).some(y=>y.to===x.to&&y.captured);const net=back?values[x.captured]-values[x.piece]:values[x.captured];if(net>best)best=net;}
+ return best-(mv.captured?values[mv.captured]:0);}catch(e){return 0;}}
+function applyRating(r,j,d){
+ if(!d||d.err||!d.ok)return;const sign=new Chess(j.before).turn()==="w"?1:-1,sb=sign*d.sb,sa=sign*d.sa;
+ let loss=Math.max(0,sb-sa);const dW=Math.max(0,wp(sb)-wp(sa))*100;
+ let rating=dW<.5&&d.best===j.san?"Best":dW<1.5?"Excellent":dW<4?"Good":dW<9?"Inaccuracy":dW<18?"Mistake":"Blunder";
+ if(dW<1.5&&sb<=500){const S=sacSize(j);if(S>=300)rating=S>=900&&sa>=500?"Legendary":(S>=500||sa>=90000)?"Spectacular":"Brilliant";}
+ if(j.mate){rating="Checkmate";loss=0;}else if(j.stale)rating="Stalemate";else if(j.draw)rating="Draw";
+ Object.assign(r,{rating,loss:Math.round(Math.min(loss,1500)),best:d.best||"None",dw:Math.round(dW*10)/10});}
+function analyzeMove(beforeFen,san){const st=chess.in_stalemate(),mt=chess.in_checkmate();
+ jobs.push({i:records.length,before:beforeFen,san,mate:mt,stale:st,draw:chess.in_draw()&&!st&&!mt});pump();return{rating:"Good",loss:0,best:"…"};}
+let anBusy=false;
+function pump(){if(anBusy||!jobs.length)return;anBusy=true;setTimeout(runJob,30);}
+async function runJob(){const j=jobs.shift(),r=records[j.i];
+ try{if(r&&r.san===j.san&&snapshots[j.i]===j.before){let d;try{d=await anWorker(j);}catch(e){d=anSync(j);}applyRating(r,j,d);}}catch(e){}
+ anBusy=false;updateStats();renderRatingCounts();renderMoves();
+ const b=qid("anaBusy");if(b)b.textContent=jobs.length?`Analysing moves… ${jobs.length} left`:"";
+ if(!jobs.length&&gameEnded&&!watching){quietReview=true;try{showReview(reviewIndex);}finally{quietReview=false;}}
+ pump();}
+function accuracyFor(color){const l=records.filter(m=>m.color===color);if(!l.length)return null;
+ return Math.round(l.reduce((s,m)=>{const d=m.dw!==undefined?m.dw:Math.min(50,(m.loss||0)/12);return s+Math.max(0,Math.min(100,103.17*Math.exp(-.04354*d)-3.17));},0)/l.length);}
+const ccOrig=coachComment;coachComment=function(i){const m=records[i-1];if(!m)return"";
+ const T={Legendary:"An incredible sacrifice that pays off. That's a legendary move!",Spectacular:"A bold sacrifice that holds up under the engine's checking. Spectacular!",Brilliant:"A brave sacrifice that really works. Brilliant!",
+  Stalemate:"Stalemate. The player to move had no legal move but wasn't in check, so the game is drawn.",Draw:"The game ends in a draw on this move."};
+ if(T[m.rating])return T[m.rating];if(m.rating==="Best")return"That's the strongest move in the position. "+ccOrig(i);return ccOrig(i);};
+/* analysis panel: collapsible sections, opens automatically after a game */
+(function(){const rs=qid("reviewSection"),wrap=document.createElement("div");wrap.id="anaWrap";
+ wrap.innerHTML='<div id="anaBar"><button id="anaCollapse">COLLAPSE ALL</button><button id="anaExpand">EXPAND ALL</button><span id="anaBusy" class="muted"></span></div>';
+ const q=s=>rs.querySelector(s);
+ const mk=(key,title,nodes,open)=>{const d=document.createElement("details");d.className="anaD";d.dataset.k=key;const s=document.createElement("summary");s.textContent=title;d.append(s,...nodes.filter(Boolean));
+  let st={};try{st=JSON.parse(localStorage.getItem("chess_ana_open")||"{}");}catch(e){}d.open=key in st?st[key]:open;
+  d.ontoggle=()=>{try{const x=JSON.parse(localStorage.getItem("chess_ana_open")||"{}");x[key]=d.open;localStorage.setItem("chess_ana_open",JSON.stringify(x));}catch(e){}};return d;};
+ [mk("move","MOVE ANALYSIS",[q(".review-analysis-card"),q(".review-tools"),q("#watchStatus")],true),
+  mk("graph","MISTAKE GRAPH & TURNING POINTS",[q("#lossGraph")],true),
+  mk("moves","GAME MOVES",[q(".review-moves-card")],true),
+  mk("counts","MOVE RATING COUNTS",[q("#ratingCounts")],true),
+  mk("book","OPENING NOTES",[q("#bookPanel")],false),
+  mk("threat","THREATS",[q("#threatPanel")],false)].forEach(d=>wrap.appendChild(d));
+ qid("anaLock").after(wrap);
+ qid("anaCollapse").onclick=()=>wrap.querySelectorAll("details").forEach(d=>d.open=false);qid("anaExpand").onclick=()=>wrap.querySelectorAll("details").forEach(d=>d.open=true);})();
+/* make the sidebar follow the game state reliably, and never let a render error stop the page */
+const r8=render;render=function(){try{r8();}catch(e){console.error(e);}};
+let wasEnded=false;
+setInterval(()=>{try{
+ if(gameEnded&&!wasEnded){wasEnded=true;side.classList.add("ended");sideTab("analysis");qid("setupCard").style.display="";if(records.length)showReview(records.length);}
+ else if(!gameEnded&&wasEnded){wasEnded=false;side.classList.remove("ended");sideTab("play");}
+}catch(e){console.error(e);}},200);
+addEventListener("keydown",e=>{if(e.key==="Escape"){qid("retryModal").style.display="none";}});
+/* stalemate example in the rating guide */
+ratingExamplesBoard.push({name:"Stalemate — no legal moves",fen:"7k/8/6K1/5Q2/8/8/8/8 w - - 0 1",from:"f5",to:"f7",san:"Qf7",rating:"Stalemate",text:"Qf7 leaves the black king with no legal move while not in check, so the game is drawn. Winning positions can be thrown away this way."});
 </script>
 </body>
 </html>
