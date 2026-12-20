@@ -2159,7 +2159,7 @@ let mode="ai",isHost=false,peer=null,conn=null,sent=0;
 const clkTxt=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
 /* layout: move all AI settings into the top-right setup card, add player bars */
 (function(){
- qid("modeAi").parentNode.parentNode; document.querySelector("h1").textContent="♞ Chess";
+ document.querySelector("h1").textContent="♞ Chess";
  document.querySelector(".right").prepend(Object.assign(document.createElement("div"),{innerHTML:`<div id="setupCard"><div id="modeSeg"><button id="modeAi" class="on">PLAY COMPUTER</button><button id="modeOn">PLAY ONLINE</button></div>
 <div id="onlineOpts"><p class="muted">Online games need this page hosted on a website. No account needed: one player creates a game and sends the code or link, the other joins.</p>
 <button id="createGame">CREATE GAME</button> <input id="joinCode" maxlength="5" placeholder="CODE"><button id="joinGame">JOIN</button><p id="onlineStatus" class="muted" aria-live="polite"></p></div>
