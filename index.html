@@ -1,0 +1,2272 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chess Engine</title>
+<meta name="claude:search" content="Play chess against an AI with adjustable Elo, personalities and think time. Includes drag-and-drop moves, move-by-move game review with ratings, interactive lessons, tactics training and local player profiles. Similar to a simple Lichess or Chess.com practice board.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+* {box-sizing:border-box}
+body {
+  background:#b4aa91;
+  color:#171717;
+  font-family:Arial, sans-serif;
+  margin:0;
+  padding:18px;
+}
+h1,h2,h3 {font-family:Georgia,serif}
+h1 {font-size:29px;margin:0 0 12px}
+h2 {font-size:21px}
+.container {max-width:1050px;margin:auto}
+.layout {
+  display:flex;
+  flex-wrap:wrap;
+  gap:18px;
+}
+.panel {
+  background:#d0c6aa;
+  border:2px solid #504a3e;
+  padding:12px;
+}
+.left {width:min(100%,520px)}
+.right {width:290px;flex:1}
+#board {
+  width:100%;
+  max-width:520px;
+  aspect-ratio:1;
+  display:grid;
+  grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-template-rows:repeat(8,minmax(0,1fr));
+  border:3px solid #292820;
+  overflow:hidden;
+  position:relative;
+  touch-action:pan-y;
+}
+#arrowLayer {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:5;
+}
+.tabbar {display:flex;gap:6px;margin:12px 0}
+.tabbar button[aria-selected="true"] {background:#e8d77b;outline:2px solid #504a3e}
+#lessonsPanel {display:none;max-width:1000px}
+#reviewSection {margin-top:16px;padding-top:12px;border-top:2px solid #dce2e9}
+#reviewSection #analysis {background:#f7f8fa;border:1px solid #dfe3e9;border-radius:8px;padding:12px;line-height:1.5;min-height:105px}
+.review-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(170px,.85fr);gap:10px;align-items:start}
+.review-analysis-card,.review-moves-card{min-width:0}
+.review-analysis-card h3,.review-moves-card h3{margin:10px 0 7px}
+#reviewSection #moves{max-height:260px;overflow-y:auto;background:#f7f8fa;border:1px solid #dfe3e9;border-radius:8px;padding:5px;min-height:105px}
+#reviewSection .move-row{padding:7px 6px;border-bottom:1px solid #e2e6ec;font-size:13px;line-height:1.35}
+#reviewSection .move-row.active{background:#dbeafe;border-radius:5px}
+#reviewSection .review-tools{margin-top:12px}
+@media(max-width:900px){.review-grid{grid-template-columns:1fr}}
+.review-tools {display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.lesson-grid {grid-template-columns:minmax(190px,245px) minmax(0,1fr)}
+.lesson-picker {background:#c4b99b;border:1px solid #756b55;padding:12px;border-radius:6px}
+.lesson-picker select {width:100%;padding:9px;border:1px solid #756b55;background:#f5f0e4;font-size:14px}
+.lesson-actions {display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.lesson-actions button {flex:1 1 105px}
+.lesson-stage {background:#c4b99b;border:1px solid #756b55;padding:12px;border-radius:6px}
+.lesson-stage #lessonStory {background:#eee8d8;border:1px solid #9b9077;padding:13px;line-height:1.5}
+#lessonFeedback {background:#eee8d8!important;border:1px solid #9b9077!important;line-height:1.5}
+.training-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin:14px 0}
+.training-card {background:#c4b99b;border:1px solid #756b55;padding:14px;border-radius:6px}
+.training-card h3 {margin:0 0 7px}
+.training-card p {min-height:58px;line-height:1.45}
+#trainingContent {background:#eee8d8;border:1px solid #9b9077;padding:14px;border-radius:6px;max-width:680px}
+#trainingBoard {max-width:440px}
+.rating-count-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:700px){.lesson-grid{grid-template-columns:1fr}.right{width:100%}.left{width:100%}}
+.lesson-grid {display:grid;grid-template-columns:220px 1fr;gap:14px}
+#lessonText {line-height:1.55;background:#c4b99b;border:1px solid #756b55;padding:14px;min-height:230px}
+.lesson-level {font-weight:bold;color:#455b3c}
+@media(max-width:600px){.lesson-grid{grid-template-columns:1fr}}
+#lessonBoard .square {font-size:clamp(23px,5vw,44px)}
+#lessonBoard .square.lesson-selected {background:#e5d44b!important}
+#lessonBoard .square.lesson-target {box-shadow:inset 0 0 0 4px #e7c94a}
+.lesson-story-title {font-family:Georgia,serif;font-size:18px;font-weight:bold}
+.lesson-tag {font-size:11px;font-weight:bold;letter-spacing:.04em;color:#455b3c}
+.square {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:clamp(25px,6vw,55px);
+  cursor:pointer;
+  position:relative;
+  user-select:none;
+  min-width:0;
+  min-height:0;
+}
+.square .coordinate {
+  position:absolute;
+  left:3px;
+  bottom:1px;
+  z-index:1;
+  font: bold clamp(8px,1.5vw,11px) Arial,sans-serif;
+  opacity:.75;
+  pointer-events:none;
+}
+.light .coordinate {color:#657b58}
+.dark .coordinate {color:#f1e8d2}
+.in-check {background:#d65b52!important}
+.last-move {animation:moveFlash .75s ease-out 1;box-shadow:inset 0 0 0 5px var(--move-color,#e7c94a)}
+@keyframes moveFlash {
+  0% {filter:brightness(1.5)}
+  100% {filter:brightness(1)}
+}
+.move-origin::before {
+  content:"";position:absolute;right:4px;top:4px;width:13px;height:13px;
+  border:3px solid var(--move-color,#e7c94a);border-radius:50%;
+  background:rgba(255,255,255,.28);z-index:3;pointer-events:none;
+}
+.move-symbol {
+  position:absolute;left:3px;top:2px;z-index:4;
+  font:bold 10px Arial,sans-serif;padding:2px 4px;
+  color:#171717;background:rgba(255,255,255,.82);border-radius:3px;
+  pointer-events:none;
+}
+.move-rating {
+  position:absolute;right:3px;bottom:3px;z-index:4;
+  width:24px;height:24px;display:flex;align-items:center;justify-content:center;
+  font:bold 11px Arial,sans-serif;color:#111;border:2px solid rgba(0,0,0,.55);
+  border-radius:50%;box-shadow:0 1px 3px #333;background:#eee;pointer-events:none;
+}
+.moving-piece {position:fixed;z-index:1000;pointer-events:none;display:flex;align-items:center;justify-content:center;line-height:1;font-size:clamp(25px,6vw,55px);transition:transform .24s cubic-bezier(.2,.75,.25,1);filter:drop-shadow(2px 3px 2px #333);will-change:transform}
+.piece-glyph.is-animating {visibility:hidden!important}
+.rating-guide p {display:flex;align-items:center;gap:9px;margin:8px 0}
+.rating-guide .move-rating {flex:0 0 24px}
+#gameResult {display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.68);align-items:center;justify-content:center;padding:20px}
+#gameResult .result-card {background:#d0c6aa;border:3px solid #292820;padding:28px;text-align:center;max-width:420px;width:100%;box-shadow:0 10px 40px #000}
+#gameResult h2 {font-size:28px;margin:0 0 10px}
+#bookPanel {padding:8px;background:#c4b99b;border:1px solid #756b55;line-height:1.4}
+.rating-guide {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px}
+.rating-guide p {display:flex;align-items:center;gap:9px;margin:8px 0}
+.rating-example-origin {box-shadow:inset 0 0 0 4px #e7c94a}
+.rating-example-dest {box-shadow:inset 0 0 0 5px var(--move-color,#e7c94a)}
+.rating-example-dest .move-rating {display:flex}
+#ratingExampleBoard .square {font-size:clamp(23px,5vw,44px)}
+.coach-good {color:#205b2b}.coach-bad {color:#9b2924}
+
+.light {background:#d8cba8}
+.dark {background:#657b58}
+.white-piece {
+  color:#fff;
+  text-shadow:1px 1px 2px #222;
+}
+.black-piece {color:#111}
+.selected {background:#e5d44b!important}
+.possible:after {
+  content:"";
+  position:absolute;
+  background:#202c1e;
+  opacity:.5;
+  width:24%;
+  height:24%;
+  border-radius:50%;
+}
+button,select {
+  background:#aaa087;
+  color:#171717;
+  border:2px solid #484337;
+  border-radius:0;
+  padding:9px 12px;
+  cursor:pointer;
+  font-weight:bold;
+  margin:3px;
+}
+button:hover {background:#e0d2a9}
+button:disabled {opacity:.4;cursor:default}
+input {accent-color:#455b3c}
+hr {border:0;border-top:1px solid #827961;margin:14px 0}
+#status {
+  padding:10px;
+  border:2px solid #504a3e;
+  background:#d0c6aa;
+  margin-bottom:10px;
+  font-weight:bold;
+}
+#moves {
+  max-height:260px;
+  overflow-y:auto;
+  background:#b5aa8d;
+  border:1px solid #6a614f;
+  padding:5px;
+}
+.move-row {
+  padding:7px;
+  border-bottom:1px solid #827961;
+  cursor:pointer;
+}
+.move-row:hover {background:#d8cba8}
+.move-row.active {background:#e8d77b}
+.rating {font-weight:bold}
+.Blunder {color:#a00000}
+.Mistake {color:#a00000}
+.Inaccuracy {color:#a24c00}
+.Dubious {color:#8a5a00}
+.Good {color:#275e22}
+.Very.Good {color:#176b36}
+.Excellent {color:#005c8a}
+.stat {
+  font-size:22px;
+  font-weight:bold;
+}
+.muted {font-size:12px;color:#4f4a3e}
+#analysis {
+  line-height:1.5;
+  min-height:90px;
+  padding:8px;
+  border:1px solid #756b55;
+  background:#c4b99b;
+}
+
+body.theme-forest{background:#9cab91}body.theme-forest .light{background:#d5dfc0}body.theme-forest .dark{background:#557b55}
+body.theme-ocean{background:#9eb8c4}body.theme-ocean .light{background:#d5e5e8}body.theme-ocean .dark{background:#4d8293}
+body.theme-slate{background:#a4a8b0}body.theme-slate .light{background:#d8dce2}body.theme-slate .dark{background:#687386}
+#trainingContent button{margin:5px}#profileHistory .move-row{cursor:default}#authArea input{margin:4px;padding:8px;max-width:180px}
+
+#ratingCounts{display:grid;gap:10px;margin:8px 0 14px}.rating-count-side{padding:10px;border:1px solid #dfe3e9;border-radius:8px;background:#f7f8fa}.rating-count-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}.rating-count-item{display:grid;grid-template-columns:28px 1fr;align-items:center;gap:4px;padding:6px;border:1px solid #e1e5eb;border-radius:7px;background:#fff}.rating-count-item small{grid-column:1/-1;color:#606975}.rating-count-item .move-rating{width:24px;height:24px}
+/* Cleaner layout, side controls, coordinate hints and additional board/piece styles */
+body{background:#e9e6df;color:#20242a;font-family:system-ui,Arial,sans-serif;padding:16px}
+h1,h2,h3{font-family:system-ui,Arial,sans-serif;letter-spacing:.01em}
+h1{font-size:26px;font-weight:750}
+.panel{background:#fff;border:1px solid #d6d9df;border-radius:12px;padding:14px;box-shadow:0 2px 10px #1b24300b}
+.layout{gap:14px;align-items:flex-start}
+.left{width:min(100%,540px)}
+.right{min-width:250px}
+#board{border:4px solid #333b46;border-radius:7px;overflow:hidden}
+.square{font-size:clamp(25px,6vw,55px)}
+button,select{background:#f2f4f7;color:#20242a;border:1px solid #c8ced7;border-radius:7px;padding:9px 12px;font-weight:650}
+button:hover{background:#e3e9f0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #5c91d6;outline-offset:2px}
+#status{background:#f4f7fb;border:1px solid #d6dce5;border-radius:8px}
+#moves,#analysis,#bookPanel{background:#f7f8fa;border:1px solid #dfe3e9;border-radius:8px}
+.tabbar button[aria-selected="true"]{background:#dbeafe;outline:2px solid #6595d0}
+.side-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:15px;padding-bottom:12px;border-bottom:1px solid #e1e5eb}
+.side-actions h2{grid-column:1/-1;margin:0 0 4px}
+.side-actions button{width:100%;margin:0}
+.danger-action{background:#fce8e7;border-color:#e4a09b;color:#8f2520}
+.danger-action:hover{background:#f8d4d1}
+.secondary-action{background:#edf2f8}
+.board-help{line-height:1.5}
+.analysis-best-from{box-shadow:inset 0 0 0 5px #2787df!important}
+.analysis-best-to{box-shadow:inset 0 0 0 6px #24a36a!important}
+.threat-square{box-shadow:inset 0 0 0 5px #e58b32!important}
+body.theme-forest{background:#e2eadc}body.theme-forest .light{background:#e4edcf}body.theme-forest .dark{background:#64845c}
+body.theme-ocean{background:#e0edf2}body.theme-ocean .light{background:#d9edf1}body.theme-ocean .dark{background:#477f91}
+body.theme-slate{background:#e3e6ec}body.theme-slate .light{background:#e4e8ef}body.theme-slate .dark{background:#78879b}
+body.theme-parchment{background:#efe5d2}body.theme-parchment .light{background:#f2dfb7}body.theme-parchment .dark{background:#a47d50}
+body.theme-midnight{background:#202a3a;color:#edf2f7}body.theme-midnight .panel{background:#2c394c;color:#edf2f7;border-color:#45546a}body.theme-midnight #status,body.theme-midnight #analysis,body.theme-midnight #bookPanel,body.theme-midnight #moves{background:#34445b;color:#f5f7fa;border-color:#52637b}body.theme-midnight .light{background:#aab8ca}body.theme-midnight .dark{background:#43536a}body.theme-midnight button,body.theme-midnight select{background:#3b4b62;color:#f4f7fb;border-color:#62738a}body.theme-midnight .muted{color:#c5d0df}
+body.theme-rose{background:#f0e2e5}body.theme-rose .light{background:#f0d8d8}body.theme-rose .dark{background:#9b6875}
+body.theme-emerald{background:#dfece5}body.theme-emerald .light{background:#dcebdc}body.theme-emerald .dark{background:#4d8068}
+body.pieces-letters .piece-glyph{font-family:Georgia,serif;font-weight:900;font-size:clamp(19px,4.8vw,42px);width:70%;height:70%;display:grid;place-items:center;border:2px solid currentColor;border-radius:10px;background:#ffffffa8}
+body.pieces-letters .white-piece{color:#f9fafb;text-shadow:1px 1px 2px #1d2937,-1px -1px 1px #1d2937}
+body.pieces-letters .black-piece{color:#20242a;text-shadow:0 1px 1px #fff}
+body.pieces-medallion .piece-glyph{width:78%;height:78%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff,#c6cbd1 65%,#727b87);border:2px solid #59616b;box-shadow:0 2px 3px #0006;font-size:clamp(23px,5vw,46px)}
+body.pieces-medallion .black-piece{background:radial-gradient(circle at 35% 25%,#8993a0,#242c36 70%);color:#fff;text-shadow:1px 2px 2px #000}
+body.pieces-medallion .white-piece{color:#fff;text-shadow:1px 1px 2px #303943}
+body.pieces-woodcut .piece-glyph{font-family:Georgia,serif;font-weight:700;filter:drop-shadow(1px 2px 1px #0007);transform:scale(1.08)}
+body.pieces-woodcut .white-piece{color:#fff1d6;text-shadow:1px 2px 1px #45321d,-1px -1px 1px #45321d}
+body.pieces-woodcut .black-piece{color:#322316;text-shadow:1px 1px 1px #d8c5a2}
+#arrowLayer{pointer-events:none}
+@media(max-width:700px){body{padding:8px}.right{width:100%}.side-actions{grid-template-columns:1fr 1fr}}
+
+
+/* ===== v2 upgrades ===== */
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#board{touch-action:none}
+.square.lm{background-image:linear-gradient(rgba(245,215,60,.5),rgba(245,215,60,.5))}
+.possible.capture-target:after{width:90%;height:90%;background:transparent;border:5px solid rgba(32,44,30,.45);opacity:1}
+.drag-ghost{position:fixed;z-index:1500;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;filter:drop-shadow(2px 4px 3px #0007)}
+#liveMoves{display:flex;flex-wrap:wrap;gap:2px 7px;max-height:150px;overflow-y:auto;font-size:13px;padding:6px;border:1px solid #dfe3e9;border-radius:8px;background:#f7f8fa;margin-top:8px}
+.mn{color:#6b7480}.mv.cur{background:#dbeafe;border-radius:4px;padding:0 3px;font-weight:700}
+#liveExtras .cap{font-size:15px;margin:4px 0}
+#qolModal{display:none;position:fixed;inset:0;z-index:2200;background:#0009;align-items:center;justify-content:center;padding:20px}
+#qolModal .card{background:#fff;color:#20242a;border-radius:12px;padding:22px;max-width:380px;width:100%;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;background:#20242a;color:#fff;padding:10px 16px;border-radius:8px;z-index:3000;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#qolOpts label{display:block;font-size:13px;margin:6px 0}
+#helpBox{font-size:13px;line-height:1.6}#helpBox kbd{background:#eef1f5;border:1px solid #c8ced7;border-radius:4px;padding:0 5px;font-family:inherit;font-weight:700}
+
+/* ===== v3: chess.com-style dark UI ===== */
+body,body[class]{background:#302e2b!important;color:#e8e6e3!important}
+h1{font-size:22px;color:#81b64c;margin:0 0 6px}
+.panel,#status,#setupCard{background:#262522!important;border:1px solid #3d3a37!important;color:#e8e6e3!important;box-shadow:none!important}
+#status{font-size:15px;text-align:center}
+.muted,.board-help{color:#a09d98!important}.board-help{display:none}
+button,select,input,textarea{background:#3a3835!important;color:#e8e6e3!important;border:1px solid #4a4743!important;border-radius:6px}
+button:hover{background:#4a4743!important}
+#restart,#createGame,#joinGame,#resultNewGame,#qolOk{background:#81b64c!important;color:#fff!important;border-color:#6a9a3c!important}
+.tabbar button{background:transparent!important;border:0!important;border-bottom:3px solid transparent!important;border-radius:0}
+.tabbar button[aria-selected="true"]{border-bottom-color:#81b64c!important;outline:none;color:#81b64c!important}
+.light{background:#eeeed2}.dark{background:#769656}
+#moves,#analysis,#bookPanel,#liveMoves,.lesson-picker,.lesson-stage,.training-card,#trainingContent,#lessonText,#lessonFeedback,#lessonStory,.rating-count-side,.rating-count-item,#qolModal .card,#gameResult .result-card,#promotionDialog .result-card{background:#1f1e1c!important;color:#e8e6e3!important;border-color:#3d3a37!important}
+.mv.cur{background:#3d3a37}.mn,.lesson-level{color:#a09d98}
+#setupCard{padding:12px;border-radius:12px;margin-bottom:12px}
+#modeSeg{display:flex;gap:6px;margin-bottom:10px}#modeSeg button{flex:1;margin:0}#modeSeg button.on{background:#81b64c!important;color:#fff!important}
+#onlineOpts{display:none}#onlineOpts input{width:90px;text-transform:uppercase;text-align:center}
+.pbar{display:flex;align-items:center;gap:10px;max-width:520px;padding:4px 2px;font-weight:700;font-size:14px}
+.pbar .pcap{flex:1;font-weight:400;font-size:15px;opacity:.85}.pbar .clk{background:#1f1e1c;border-radius:5px;padding:3px 9px;font-family:monospace;font-size:18px}.pbar .clk.act{background:#81b64c;color:#fff}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>CHESS ENGINE / ANALYSIS</h1>
+<div class="tabbar" role="tablist" aria-label="Main sections">
+  <button id="playTab" role="tab" aria-selected="true">PLAY</button>
+  <button id="lessonsTab" role="tab" aria-selected="false">LESSONS</button>
+  <button id="ratingsTab" role="tab" aria-selected="false">MOVE RATINGS</button>
+  <button id="trainingTab" role="tab" aria-selected="false">TRAINING</button>
+  <button id="profileTab" role="tab" aria-selected="false">PROFILE</button>
+</div>
+<div id="playPanel">
+<div class="layout">
+
+<div class="panel left">
+  <div id="status">White to move</div>
+  <div id="board" role="grid" aria-label="Chess board"></div>
+  <p class="muted board-help"><b>Board coordinates:</b> files run left-to-right (a–h); ranks run bottom-to-top (1–8). Example: e4 is file e, rank 4. Select a piece, then a highlighted square to move.</p>
+  <p class="muted">Standard 8×8 board · Castling · En passant · Check · Checkmate · Stalemate</p>
+  <p class="muted board-help">Right-click and drag between squares to draw an arrow. Right-click a square again to clear its arrows.</p>
+  <p>
+    <button id="undo">UNDO</button>
+    <button id="restart">NEW GAME</button>
+    <button id="flipBoard">FLIP BOARD</button>
+  </p>
+  <p>
+    <button id="copyFen">COPY FEN</button>
+    <button id="exportPgn">EXPORT PGN</button>
+    <label style="font-size:12px"><input id="soundToggle" type="checkbox" checked> SOUND EFFECTS</label>
+  </p>
+  <p id="toolStatus" class="muted" aria-live="polite">Sound effects enabled.</p>
+  <hr>
+  <b>AI DIFFICULTY</b>
+  <p>
+    ELO: <span id="eloValue">500</span>
+  </p>
+  <input id="elo" type="range" min="100" max="2000"
+    step="50" value="500" style="width:100%">
+  <p class="muted">100 BEGINNER — 2000 ADVANCED (approximate strength setting)</p>
+  <label for="personality"><b>AI PERSONALITY</b></label>
+  <select id="personality" style="width:100%">
+    <option value="balanced">Balanced</option><option value="aggressive">Aggressive</option>
+    <option value="defensive">Defensive</option><option value="positional">Positional</option>
+    <option value="tactical">Tactical</option>
+  </select>
+  <label for="thinkTime"><b>AI THINK TIME</b>: <span id="thinkTimeValue">600 ms</span></label>
+  <input id="thinkTime" type="range" min="200" max="3000" step="100" value="600" style="width:100%">
+  <label for="theme"><b>BOARD THEME</b></label>
+  <select id="theme" style="width:100%">
+    <option value="classic">Classic walnut</option><option value="forest">Forest</option>
+    <option value="ocean">Ocean</option><option value="slate">Slate</option>
+    <option value="parchment">Parchment</option><option value="midnight">Midnight</option>
+    <option value="rose">Rosewood</option><option value="emerald">Emerald</option>
+  </select>
+  <label for="pieceTheme"><b>PIECE DESIGN</b></label>
+  <select id="pieceTheme" style="width:100%">
+    <option value="classic">Classic chess symbols</option>
+    <option value="letters">Tournament letters</option>
+    <option value="medallion">Medallion pieces</option>
+    <option value="woodcut">Woodcut pieces</option>
+  </select>
+  <p class="muted">Both your moves and the AI's moves receive judgements: Spectacular (checkmate), Brilliant (rare sound sacrifice), Excellent, Very Good, Good, Dubious, Inaccuracy, Mistake and Blunder. See the Move Ratings tab for examples.</p>
+  <div id="qolOpts"><b>QUALITY OF LIFE</b>
+  <label><input id="autoQueen" type="checkbox"> Auto-queen promotions</label>
+  <label><input id="showLast" type="checkbox" checked> Highlight the last move</label></div>
+  <details id="helpBox"><summary><b>KEYBOARD SHORTCUTS</b></summary><kbd>F</kbd> flip board · <kbd>U</kbd> undo · <kbd>N</kbd> new game · <kbd>Esc</kbd> deselect/close · <kbd>←</kbd> <kbd>→</kbd> <kbd>Home</kbd> <kbd>End</kbd> step through the review after a game · drag pieces or click-click to move · right-drag draws arrows. Your game and settings auto-save in this browser.</details>
+  <label>PLAY AS </label>
+  <select id="color">
+    <option value="w">WHITE</option>
+    <option value="b">BLACK</option>
+  </select>
+</div>
+
+<div class="panel right">
+  <div id="liveGameSide">
+  <section id="liveExtras"><h2>LIVE GAME</h2><div id="opening" class="muted"></div><div id="capYou" class="cap"></div><div id="capAi" class="cap"></div><div id="liveMoves" aria-label="Moves so far"></div></section><hr>
+  <section class="side-actions">
+    <h2>GAME CONTROLS</h2>
+    <button id="resignBtn" class="danger-action">RESIGN</button>
+    <button id="drawOfferBtn" class="secondary-action">OFFER DRAW</button>
+    <button id="clearArrows" class="secondary-action">CLEAR ARROWS</button>
+  </section>
+  <h2>GAME STATISTICS</h2>
+  <hr>
+  <p>ESTIMATED PERFORMANCE</p>
+  <div class="stat" id="projected">--</div>
+  <p class="muted">A rough strength estimate, not an official or reliable Elo rating. A true Elo needs many rated games against known opponents.</p>
+  <hr>
+  <p>WHITE ACCURACY</p>
+  <div class="stat" id="whiteAccuracy">--%</div>
+  <p>BLACK / AI ACCURACY</p>
+  <div class="stat" id="blackAccuracy">--%</div>
+  <p>YOUR ACCURACY</p>
+  <div class="stat" id="accuracy">--%</div>
+  <hr>
+  <p>GOOD MOVES (YOU)</p>
+  <div class="stat" id="good">0</div>
+  <p>BAD MOVES</p>
+  <div class="stat" id="bad">0</div>
+  </div>
+  <section id="reviewSection" style="display:none">
+    <h2>GAME REVIEW</h2>
+    <p class="muted">Review unlocks after the game ends. Select a move to inspect its rating and coaching.</p>
+    <h3>MOVE RATING COUNTS</h3>
+    <div id="ratingCounts" aria-live="polite"></div>
+    <div class="review-grid">
+      <div class="review-analysis-card">
+        <h3>MOVE-BY-MOVE ANALYSIS</h3>
+        <div id="analysis">Select a move from the list to see its rating and coaching.</div>
+      </div>
+      <div class="review-moves-card">
+        <h3>GAME MOVES</h3>
+        <div id="moves" aria-label="Reviewed game moves">Moves will appear here after the game ends.</div>
+      </div>
+    </div>
+    <div class="review-tools">
+      <button id="previous">PREVIOUS</button>
+      <button id="next">NEXT</button>
+      <button id="watch">WATCH ALL</button>
+      <button id="bestMoveBtn">SHOW BEST MOVE</button>
+      <button id="threatBtn">CHECK THREATS</button>
+    </div>
+    <p id="watchStatus" class="muted">Game review is ready.</p>
+    <div id="bookPanel"><b>OPENING NOTES</b><br>Opening guidance appears here when a move is selected.</div>
+    <div id="threatPanel" class="muted" aria-live="polite"></div>
+  </section>
+</div>
+
+</div>
+</div>
+</div>
+
+<div id="ratingsPanel" class="panel" style="display:none;max-width:900px">
+  <h2>MOVE RATINGS GUIDE</h2>
+  <p>Ratings are estimates from this simplified engine. The top labels are rare and should only appear when the move has a clear tactical or game-ending feature.</p>
+  <div class="rating-guide" id="ratingGuide"></div>
+  <hr>
+  <h3>REAL-GAME-STYLE BOARD EXAMPLES</h3>
+  <p id="ratingExampleText">Explore example positions and see the rated move highlighted on the board.</p>
+  <div id="ratingExampleBoard" role="grid" aria-label="Move rating example chessboard"
+       style="width:min(100%,440px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:3px solid #292820"></div>
+  <p><button id="ratingExamplePrev">PREVIOUS EXAMPLE</button><button id="ratingExampleNext">NEXT EXAMPLE</button></p>
+  <p class="muted">Each example is a teaching illustration, not a claim that a full-strength engine would always assign that exact rating.</p>
+</div>
+
+<div id="lessonsPanel" class="panel">
+  <h2>INTERACTIVE CHESS LESSONS</h2>
+  <p>Follow a guided path from opening basics to tactics and endgames. Each lesson includes a board position, a clear objective, a hint, and an explanation of the chess idea.</p>
+  <div class="lesson-grid">
+    <div>
+      <div class="lesson-picker">
+      <label for="lessonSelect"><b>CHOOSE A LESSON</b></label>
+      <select id="lessonSelect" style="margin:8px 0">
+        <optgroup label="BEGINNER · FOUNDATIONS">
+          <option value="opening">1A. Opening: e4</option>
+          <option value="openingKnight">1B. Opening: develop a knight</option>
+          <option value="openingD4">1C. Opening: claim the centre with d4</option>
+          <option value="captureQueen">2A. Spot a free queen</option>
+          <option value="promotion">2B. Promote a pawn</option>
+        </optgroup>
+        <optgroup label="INTERMEDIATE · TACTICS">
+          <option value="fork">3A. Knight fork: king and queen</option>
+          <option value="forkPractice">3B. Find the same fork idea</option>
+          <option value="pin">4A. Relative pin</option>
+          <option value="pinPractice">4B. Use a pin</option>
+          <option value="mate">5A. Queen checkmate</option>
+          <option value="backRank">5B. Back-rank checkmate</option>
+        </optgroup>
+        <optgroup label="ADVANCED · CALCULATION">
+          <option value="queenCapture">6A. Calculate a forcing capture</option>
+          <option value="promotionChoice">6B. Promotion with check</option>
+          <option value="castle">7A. Castle to safety</option>
+          <option value="developBishop">7B. Develop a bishop</option>
+          <option value="rookCapture">8A. Win an undefended rook</option>
+          <option value="knightDevelop">8C. Develop the king’s knight</option>
+          <option value="centralCapture">9C. Capture in the centre</option>
+          <option value="rookFile">10A. Activate a rook on an open file</option>
+          <option value="kingSupport">10B. Support a pawn with your king</option>
+          <option value="kingActivity">8B. Activate your king</option>
+          <option value="queenTrade">9A. Trade queens when ahead</option>
+          <option value="passedPawn">9B. Support a passed pawn</option>
+        </optgroup>
+      </select>
+      <div class="lesson-actions"><button id="lessonReset">RESET EXAMPLE</button><button id="lessonHint">HINT</button><button id="lessonPrevExample">PREVIOUS EXAMPLE</button><button id="lessonNextExample">NEXT EXAMPLE</button><button id="lessonNext">NEXT LESSON</button></div>
+      <p id="lessonExampleProgress" class="muted">Example 1 of 4</p>
+      <p id="lessonProgress" class="muted">Lessons completed: 0</p>
+      <p class="muted">Select a piece, then its destination square. Incorrect moves are undone automatically. Your completed lessons are tracked in this browser.</p>
+      </div>
+    </div>
+    <div class="lesson-stage">
+      <div id="lessonStory" style="margin-bottom:10px"></div>
+      <div id="lessonBoard" role="grid" aria-label="Interactive lesson chessboard"
+        style="width:min(100%,440px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:3px solid #292820"></div>
+      <div id="lessonTaskPane">
+        <div id="lessonFeedback" aria-live="polite" style="margin-top:10px;padding:10px;background:#c4b99b;border:1px solid #756b55;min-height:55px">Choose a scenario and find the best move.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<div id="trainingPanel" class="panel" style="display:none;max-width:950px">
+  <h2>CHESS TRAINING CENTRE</h2>
+  <p>Practise tactics, openings and endgames. Training progress is saved locally in this browser.</p>
+  <div class="training-grid">
+    <article class="training-card"><h3>♞ Tactics</h3><p>Practise checkmates, forks, captures and promotions. Solve a position on the board.</p><button id="dailyPuzzleBtn">DAILY PUZZLE</button> <button id="randomPuzzleBtn">RANDOM PUZZLE</button></article>
+    <article class="training-card"><h3>♙ Opening plans</h3><p>Learn what to develop, how to contest the centre and when to castle.</p><button id="openingTrainerBtn">STUDY OPENINGS</button></article>
+    <article class="training-card"><h3>♔ Endgames</h3><p>Practise king activity, passed pawns and basic endgame priorities.</p><button id="endgameTrainerBtn">STUDY ENDGAMES</button></article>
+    <article class="training-card"><h3>♜ Middlegame plans</h3><p>Learn how to improve your worst-placed piece, use open files and make a plan.</p><button id="strategyTrainerBtn">STUDY STRATEGY</button></article>
+    <article class="training-card"><h3>🛡 Defence & safety</h3><p>Practise threat checks, safe captures, king safety and how to respond under pressure.</p><button id="defenseTrainerBtn">STUDY DEFENCE</button></article>
+  </div>
+  <div id="trainingContent" class="panel" style="line-height:1.5">Choose a training path above. Each activity includes a goal, a hint and an explanation.</div>
+  <div id="trainingBoard" role="grid" aria-label="Training puzzle board" style="display:none;width:min(100%,440px);aspect-ratio:1;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:3px solid #292820;margin-top:12px"></div>
+  <p id="trainingProgress" class="muted"></p>
+</div>
+<div id="profilePanel" class="panel" style="display:none;max-width:950px">
+  <h2>PLAYER PROFILE & GAME HISTORY</h2>
+  <div id="authArea">
+    <p>Create a local profile or sign in. Profiles are stored only in this browser and do not sync online.</p>
+    <label>USERNAME <input id="authUsername" maxlength="18" autocomplete="username"></label>
+    <label>PASSWORD <input id="authPassword" type="password" autocomplete="current-password"></label>
+    <label>PROFILE ICON <select id="authAvatar"><option>♟</option><option>♞</option><option>♜</option><option>♛</option><option>🐉</option><option>⭐</option><option>🦊</option><option>🐺</option></select></label>
+    <p><button id="registerBtn">CREATE PROFILE</button><button id="loginBtn">SIGN IN</button></p>
+    <p id="authMessage" class="muted" aria-live="polite"></p>
+  </div>
+  <div id="profileArea" style="display:none">
+    <h3 id="profileHeading"></h3><p id="profileStats"></p>
+    <p><button id="logoutBtn">SIGN OUT</button></p>
+    <h3>GAME HISTORY</h3><div id="profileHistory"></div>
+    <hr><h3>PLAYER SEARCH (LOCAL PROFILES)</h3>
+    <input id="userSearch" placeholder="Search usernames" maxlength="18"><div id="userSearchResults"></div>
+    <div id="moderatorTools" style="display:none"><hr><h3>LOCAL MODERATOR TOOLS</h3><p>Only affects profiles saved in this browser.</p><input id="moderatorTarget" placeholder="Username"><select id="moderatorTitle"><option value="IM">International Master (IM)</option><option value="GM">Grandmaster (GM)</option><option value="none">Remove title</option></select><button id="grantTitleBtn">APPLY TITLE</button><p id="moderatorMessage" class="muted"></p></div>
+  </div>
+  <p class="muted">Security note: this is a local prototype, not a secure identity system. Do not reuse an important password. Real accounts, online search and multiplayer require a server.</p>
+</div>
+<div id="promotionDialog" role="dialog" aria-modal="true" aria-labelledby="promotionTitle" style="display:none;position:fixed;inset:0;z-index:2100;background:#0009;align-items:center;justify-content:center;padding:20px">
+ <div class="result-card" style="background:#d0c6aa;border:3px solid #292820;padding:24px;text-align:center"><h2 id="promotionTitle">PROMOTE PAWN</h2><p>Choose your new piece. A king is not allowed.</p><div id="promotionChoices"></div><button id="cancelPromotion">CANCEL</button></div>
+</div>
+<div id="gameResult" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="result-card"><h2 id="resultTitle">GAME OVER</h2><p id="resultDetail"></p><button id="resultNewGame">NEW GAME</button><button id="resultReview">REVIEW GAME</button></div>
+</div>
+<script>
+const chess = new Chess();
+
+let human="w";
+let elo=500;
+let selected=null;
+let flipped=false;
+let thinking=false;
+let reviewIndex=0;
+let watching=false;
+let watchTimer=null;
+let records=[];
+let snapshots=[chess.fen()];
+
+const board=document.getElementById("board");
+const status=document.getElementById("status");
+
+let arrowDragStart=null;
+let arrows=[];
+let reviewMode=false;
+let gameEnded=false;
+let reviewSuggestion=null;
+let thinkTime=600, personality="balanced", pendingPromotion=null, gameSaved=false;
+let currentUser=null;
+function readLocalJSON(key,fallback){try{const value=localStorage.getItem(key);return value?JSON.parse(value):fallback;}catch(e){return fallback;}}
+function writeLocalJSON(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){return false;}}
+function readLocalNumber(key){try{return Number(localStorage.getItem(key)||0)||0;}catch(e){return 0;}}
+function writeLocalNumber(key,value){try{localStorage.setItem(key,String(value));}catch(e){}}
+function setTab(which) {
+  ["play","lessons","ratings","training","profile"].forEach(name=>{
+    const active=which===name;
+    document.getElementById(name+"Panel").style.display=active?(name==="play"?"block":"block"):"none";
+    document.getElementById(name+"Tab").setAttribute("aria-selected",String(active));
+  });
+}
+document.getElementById("playTab").onclick=()=>setTab("play");
+document.getElementById("lessonsTab").onclick=()=>setTab("lessons");
+document.getElementById("ratingsTab").onclick=()=>setTab("ratings");
+document.getElementById("trainingTab").onclick=()=>setTab("training");
+document.getElementById("profileTab").onclick=()=>setTab("profile");
+
+function drawArrows() {
+  const old=document.getElementById("arrowLayer");
+  if(old)old.remove();
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("id","arrowLayer");
+  svg.setAttribute("viewBox","0 0 800 800");
+  svg.innerHTML='<defs><marker id="arrowHead" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#e34b35"/></marker></defs>';
+  const visibleArrows=[...arrows];
+  if(reviewMode&&reviewSuggestion)visibleArrows.push({...reviewSuggestion,review:true});
+  visibleArrows.forEach(a=>{
+    const file1=flipped?7-(a.from.charCodeAt(0)-97):(a.from.charCodeAt(0)-97);
+    const rank1=flipped?Number(a.from[1])-1:8-Number(a.from[1]);
+    const file2=flipped?7-(a.to.charCodeAt(0)-97):(a.to.charCodeAt(0)-97);
+    const rank2=flipped?Number(a.to[1])-1:8-Number(a.to[1]);
+    const x1=file1*100+50,y1=rank1*100+50,x2=file2*100+50,y2=rank2*100+50;
+    const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+    const dx=Math.abs(file2-file1),dy=Math.abs(rank2-rank1);
+    // Knight arrows use a true two-segment L route rather than a misleading diagonal.
+    const d=(dx===1&&dy===2)||(dx===2&&dy===1)
+      ? `M ${x1} ${y1} L ${x2} ${y1} L ${x2} ${y2}`
+      : `M ${x1} ${y1} L ${x2} ${y2}`;
+    path.setAttribute("d",d);path.setAttribute("fill","none");
+    path.setAttribute("stroke",a.review?"#2387d5":"#e34b35");path.setAttribute("stroke-width",a.review?"11":"13");
+    path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
+    path.setAttribute("opacity",".82");path.setAttribute("marker-end","url(#arrowHead)");
+    svg.appendChild(path);
+  });
+  board.appendChild(svg);
+}
+
+const symbols={
+  wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",
+  bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"
+};
+
+function pieceLabel(color,type){
+  if(document.body.classList.contains("pieces-letters"))return ({k:"K",q:"Q",r:"R",b:"B",n:"N",p:"P"})[type];
+  return symbols[color+type];
+}
+const values={p:100,n:320,b:335,r:500,q:900,k:20000};
+
+// Position evaluation from White's perspective.
+function evaluate() {
+  if(chess.in_checkmate())
+    return chess.turn()==="w" ? -100000 : 100000;
+
+  if(chess.in_draw()) return 0;
+
+  let score=0;
+  const b=chess.board();
+
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const p=b[r][c];
+      if(!p) continue;
+
+      let v=values[p.type];
+      const center=3.5-Math.abs(3.5-c)-Math.abs(3.5-r);
+
+      if(p.type==="p")v+=center*7;
+      if(p.type==="n"||p.type==="b")v+=center*9;
+
+      score+=p.color==="w"?v:-v;
+    }
+  }
+  return score;
+}
+
+function search(depth,alpha,beta) {
+  if(chess.in_checkmate())
+    return chess.turn()==="w"?-100000-depth:100000+depth;
+
+  if(chess.in_draw())return 0;
+  if(depth===0)return evaluate();
+
+  const moves=chess.moves({verbose:true});
+  let best=chess.turn()==="w"?-Infinity:Infinity;
+
+  for(const m of moves){
+    chess.move(m);
+    const score=search(depth-1,alpha,beta);
+    chess.undo();
+
+    if(chess.turn()==="w"){
+      best=Math.max(best,score);
+      alpha=Math.max(alpha,best);
+    }else{
+      best=Math.min(best,score);
+      beta=Math.min(beta,best);
+    }
+    if(beta<=alpha)break;
+  }
+  return best;
+}
+
+function bestMove(depth) {
+  const moves=chess.moves({verbose:true});
+  if(!moves.length)return null;
+
+  const white=chess.turn()==="w";
+  let best=null;
+  let bestScore=white?-Infinity:Infinity;
+
+  for(const m of moves){
+    chess.move(m);
+    const score=search(depth-1,-Infinity,Infinity);
+    chess.undo();
+
+    if((white&&score>bestScore)||(!white&&score<bestScore)){
+      bestScore=score;
+      best=m;
+    }
+  }
+  return {move:best,score:bestScore};
+}
+
+function getRating(loss) {
+  if(loss>=300)return "Blunder";
+  if(loss>=150)return "Mistake";
+  if(loss>=70)return "Inaccuracy";
+  if(loss>=30)return "Dubious";
+  if(loss>=12)return "Good";
+  if(loss>=5)return "Very Good";
+  return "Excellent";
+}
+
+function analyzeMove(beforeFen,moveSan) {
+  const saved=chess.fen();
+  chess.load(beforeFen);
+
+  // Use at least a 2-ply search for judging. Deeper settings get a
+  // slightly deeper search, while keeping browser performance reasonable.
+  const depth=elo>=800?3:2;
+  const best=bestMove(depth);
+  const beforeScore=best?best.score:evaluate();
+  const turn=chess.turn();
+
+  const played=chess.move(moveSan);
+  const reply=bestMove(depth);
+  const afterScore=reply?reply.score:evaluate();
+
+  // Both scores are from White's perspective; measure the mover's loss.
+  const loss=Math.max(0,
+    turn==="w"?beforeScore-afterScore:afterScore-beforeScore);
+
+  let rating=getRating(loss);
+  // A forced checkmate is a spectacular finish. A sound, best-line sacrifice
+  // that allows an immediate legal capture is labelled brilliant.
+  if(played && played.san.includes("#") && loss<30) rating="Spectacular";
+  else if(played && loss<=4 && best && best.move.san===played.san &&
+          played.piece!=="p" && chess.moves({verbose:true}).some(m=>m.to===played.to && m.captured===played.piece))
+    rating="Brilliant";
+
+  chess.load(saved);
+
+  return {
+    rating,
+    loss:Math.round(loss),
+    best:best?best.move.san:"None"
+  };
+}
+
+// Interactive lesson scenarios. Each position is a legal chess position;
+// the learner must find the key move rather than only reading an explanation.
+const lessonScenarios = {
+  opening: {
+    title:"Opening: claim the centre",
+    level:"BEGINNER",
+    story:"A new game has started. Your opponent has not challenged the centre yet. Develop with purpose: choose a move that occupies central space and opens lines for your pieces.",
+    goal:"Find the principled first move: advance the king's pawn two squares.",
+    fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    from:"e2",to:"e4",san:"e4",
+    hint:"Move the pawn in front of your king two squares, from e2 to e4.",
+    success:"Correct. 1. e4 controls d5 and f5, takes a share of the centre, and opens lines for the queen and f1-bishop. In a real game, Black now gets to respond; keep developing rather than moving the same piece repeatedly."
+  },
+  fork: {
+    title:"Knight fork: win material",
+    level:"INTERMEDIATE",
+    story:"A tactical opportunity has appeared. Black's king and queen are both within a knight's reach. Find a knight move that attacks both at once. This is a fork: one move creates two threats.",
+    goal:"Find the checking knight move that also attacks the queen.",
+    fen:"3qb2k/8/8/4N3/8/8/8/4K3 w - - 0 1",
+    from:"e5",to:"f7",san:"Nf7+",
+    hint:"Look for a knight jump that checks the king on h8 and attacks the queen on d8.",
+    success:"Excellent. Nf7+ is a knight fork: the king is in check while the queen is attacked. Black must answer the check first, which can allow White to collect the queen on the next move. Always verify the opponent's best king escape before assuming the queen is won."
+  },
+  mate: {
+    title:"Checkmate in one",
+    level:"BEGINNER–INTERMEDIATE",
+    story:"Your pieces have driven the opposing king toward the edge. You have one move that ends the game immediately. Look for a queen move protected by your king.",
+    goal:"Deliver checkmate in one move.",
+    fen:"7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
+    from:"g6",to:"g7",san:"Qg7#",
+    hint:"Can the queen move next to the black king on g7? Check whether your king protects that square.",
+    success:"Checkmate. Qg7# works because the queen attacks the king and is protected by the white king. The black king has no legal escape or capture. Notice how the attacking queen and king cooperate."
+  },
+  pin: {
+    title:"Spot the pin",
+    level:"INTERMEDIATE",
+    story:"A black knight is lined up between a white bishop and the black queen. The knight is pinned: moving it would expose the queen to the bishop. Study the line, then play the move that brings another attacker toward the pinned knight.",
+    goal:"Play e2-e4 to develop while keeping the pin in mind. Then explain why the knight on f6 cannot casually move.",
+    fen:"3qk3/5n2/8/6B1/8/8/4P3/4K3 w - - 0 1",
+    from:"e2",to:"e4",san:"e4",
+    hint:"The bishop on g5 looks along g5–f6–e7–d8. The pinned knight is on f6; make the quiet central pawn move e4.",
+    success:"Good. e4 develops the position and keeps attention on the pin. The bishop on g5 attacks the knight on f6 along the diagonal, with the queen on d8 behind it. If the knight moves, the queen may be exposed. This is a relative pin because the piece behind the knight is the queen, not the king."
+  },
+  openingKnight: {
+    title:"Opening: develop a knight",
+    level:"BEGINNER",
+    story:"The centre is still open. Bring a minor piece toward the middle instead of moving a flank pawn without a reason.",
+    goal:"Develop the queenside knight to c3.",
+    fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    from:"b1",to:"c3",san:"Nc3",
+    hint:"The knight on b1 can move to c3, where it helps control central squares.",
+    success:"Nc3 develops a piece and helps control d5 and e4. A useful opening habit is to develop knights and bishops, contest the centre, and prepare to castle."
+  },
+  openingD4: {
+    title:"Opening: claim the centre with d4",
+    level:"BEGINNER",
+    story:"Choose a central pawn move that claims space and opens a line for your dark-squared bishop.",
+    goal:"Move the pawn from d2 to d4.",
+    fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    from:"d2",to:"d4",san:"d4",
+    hint:"Move the queen's pawn two squares.",
+    success:"d4 takes space in the centre and opens the diagonal for the c1-bishop. It is a principled opening move; Black can challenge it in several ways."
+  },
+  captureQueen: {
+    title:"Spot a free queen",
+    level:"BEGINNER",
+    story:"A valuable piece is directly in front of your rook. Check whether the capture is legal and whether it gives check.",
+    goal:"Capture the queen on e2 with your rook.",
+    fen:"4k3/8/8/8/8/8/4q3/4R1K1 w - - 0 1",
+    from:"e1",to:"e2",san:"Rxe2+",
+    hint:"The rook on e1 can capture the queen on e2. Notice the rook will then give check along the e-file.",
+    success:"Rxe2+ wins the queen and gives check. Before every capture, check whether the target is defended and whether your move exposes your own king."
+  },
+  forkPractice: {
+    title:"Knight fork: find the double attack",
+    level:"INTERMEDIATE",
+    story:"The same tactical pattern appears in a new position. A knight can attack two valuable targets at once, and one of those targets is the king.",
+    goal:"Play Nf7+ to check the king and attack the queen.",
+    fen:"3qb2k/8/8/4N3/8/8/8/4K3 w - - 0 1",
+    from:"e5",to:"f7",san:"Nf7+",
+    hint:"A knight on f7 attacks h8 and d8. Those squares contain the king and queen.",
+    success:"Nf7+ is a double attack. The check must be answered first, giving you a chance to win the queen. Always calculate the king's legal replies before counting the material."
+  },
+  pinPractice: {
+    title:"Use a pin",
+    level:"INTERMEDIATE",
+    story:"A bishop pins a knight to the enemy queen. Rather than moving the bishop again, improve your position while the target remains restricted.",
+    goal:"Play e4, supporting central control while the knight is pinned.",
+    fen:"3qk3/5n2/8/6B1/8/8/4P3/4K3 w - - 0 1",
+    from:"e2",to:"e4",san:"e4",
+    hint:"The bishop on g5 attacks the knight on f6, with the queen behind it on d8.",
+    success:"e4 develops your central presence while the pin remains. The knight is not absolutely pinned to the king, but moving it can expose the queen. This is a relative pin."
+  },
+  backRank: {
+    title:"Back-rank checkmate",
+    level:"INTERMEDIATE",
+    story:"The opposing king is boxed in by its own pawns. Your rook can enter the back rank with decisive effect.",
+    goal:"Move the rook from d1 to d8 for checkmate.",
+    fen:"6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+    from:"d1",to:"d8",san:"Rd8#",
+    hint:"The d-file is clear. Look for a rook move that attacks the king across the eighth rank while its own pawns limit escape squares.",
+    success:"Rd8# is checkmate. The rook attacks across the back rank, and the king's own pawns restrict its escape. This pattern is why back-rank safety and creating luft can matter."
+  },
+  queenCapture: {
+    title:"Calculate a forcing capture",
+    level:"ADVANCED",
+    story:"A queen is available, but the important question is what happens immediately after the capture. Look for forcing moves and king safety.",
+    goal:"Capture the queen with check using Rxe2+.",
+    fen:"4k3/8/8/8/8/8/4q3/4R1K1 w - - 0 1",
+    from:"e1",to:"e2",san:"Rxe2+",
+    hint:"Calculate the capture first, then note the check along the e-file.",
+    success:"The capture wins the queen and gives check. Strong calculation starts with forcing moves—checks, captures and direct threats—because the opponent has fewer choices."
+  },
+  promotion: {
+    title:"Promote a pawn",
+    level:"BEGINNER–INTERMEDIATE",
+    story:"Your pawn has reached the seventh rank with a clear path ahead. Promotion can turn a pawn into a much stronger piece.",
+    goal:"Advance a7 to a8 and promote to a queen.",
+    fen:"7k/P7/8/8/8/8/8/7K w - - 0 1",
+    from:"a7",to:"a8",san:"a8=Q+",
+    hint:"Move the pawn one square forward and choose a queen. The new queen gives check along the eighth rank.",
+    success:"Promotion creates a queen and gives check. In a real game, also consider whether the promoted piece can be captured and whether another promotion piece would be more useful."
+  },
+  promotionChoice: {
+    title:"Promote with check",
+    level:"ADVANCED",
+    story:"A passed pawn is one step from promotion. Calculate the new queen's checking line and make sure the move is legal.",
+    goal:"Promote on a8 to a queen with check.",
+    fen:"7k/P7/8/8/8/8/8/7K w - - 0 1",
+    from:"a7",to:"a8",san:"a8=Q+",
+    hint:"The pawn promotes on a8. The queen's rank attacks the king on h8 because the intervening squares are clear.",
+    success:"The queen arrives with check. Promotion is often decisive, but always check for immediate captures, checks and stalemate possibilities."
+  },
+  castle: {
+    title:"Castle to safety",
+    level:"BEGINNER",
+    story:"The centre is open and your king is still in the middle. Castling moves the king toward safety and brings the rook into play.",
+    goal:"Castle kingside with O-O.",
+    fen:"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+    from:"e1",to:"g1",san:"O-O",
+    hint:"The path between your king and rook is clear. Move the king two squares toward the rook.",
+    success:"Kingside castling places the king on g1 and rook on f1. In a real game, first make sure the king is not in check, does not cross an attacked square, and has not moved before."
+  },
+  developBishop: {
+    title:"Develop a bishop",
+    level:"BEGINNER",
+    story:"A developing move should bring a piece toward useful squares and help prepare a safe king position.",
+    goal:"Develop the bishop from f1 to c4.",
+    fen:"rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+    from:"f1",to:"c4",san:"Bc4",
+    hint:"The e-pawn has moved, so the diagonal from f1 through e2 and d3 to c4 is open.",
+    success:"Bc4 develops a bishop toward the centre and eyes the f7-square. Development is not just moving pieces: choose squares where they influence the board and coordinate with your plan."
+  },
+  rookCapture: {
+    title:"Take an undefended rook",
+    level:"BEGINNER",
+    story:"A rook is left on an open file. Check whether your rook can capture it safely and whether the capture gives check.",
+    goal:"Capture the rook on e2 with Rxe2+.",
+    fen:"4k3/8/8/8/8/8/4r3/4R1K1 w - - 0 1",
+    from:"e1",to:"e2",san:"Rxe2+",
+    hint:"Your rook on e1 is directly below the black rook on e2. Check the king's line after the capture.",
+    success:"The rook capture is legal and gives check along the e-file. Before taking material, always check whether the capturing piece can be recaptured."
+  },
+  kingActivity: {
+    title:"Activate your king",
+    level:"INTERMEDIATE",
+    story:"In an endgame, the king becomes an active piece. It can help control key squares and support your pawns.",
+    goal:"Move the king from e1 to e2.",
+    fen:"8/8/8/4k3/8/8/8/4K3 w - - 0 1",
+    from:"e1",to:"e2",san:"Ke2",
+    hint:"The kings are separated. Bring your king toward the centre while keeping the kings a legal distance apart.",
+    success:"Ke2 activates the king. In many endgames, centralising the king is a key plan, but calculate opposition and pawn races before moving."
+  },
+  queenTrade: {
+    title:"Simplify when ahead",
+    level:"INTERMEDIATE",
+    story:"You are ahead in material and can exchange queens. Trading queens can reduce counterplay when you are materially ahead, provided the resulting position remains safe.",
+    goal:"Capture the queen on d8 with Qxd8+.",
+    fen:"r2qk3/8/8/8/8/8/8/3QK3 w - - 0 1",
+    from:"d1",to:"d8",san:"Qxd8+",
+    hint:"Your queen is directly below the opposing queen on the d-file. Check the king after the exchange.",
+    success:"Qxd8+ removes the opposing queen, and the rook on a8 can recapture on d8. The queens are exchanged. Simplification can be useful when ahead, but always assess the resulting position."
+  },
+  passedPawn: {
+    title:"Support a passed pawn",
+    level:"INTERMEDIATE",
+    story:"A passed pawn has no opposing pawn blocking or challenging its route. Your king should help escort it forward.",
+    goal:"Advance the pawn from e4 to e5.",
+    fen:"8/8/4k3/8/3KP3/8/8/8 w - - 0 1",
+    from:"e4",to:"e5",san:"e5",
+    hint:"The square directly ahead of the pawn is empty. Your king on d4 protects e5.",
+    success:"e5 advances the passed pawn. Your king protects the pawn on e5, so the opposing king cannot simply capture it. In practice, compare the pawn's promotion path with the opposing king's distance."
+  },
+  knightDevelop: {
+    title:"Develop the king's knight",
+    level:"BEGINNER",
+    story:"The opening has just begun. Develop a knight toward the centre so it controls useful squares and helps prepare castling.",
+    goal:"Move the knight from g1 to f3.",
+    fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    from:"g1",to:"f3",san:"Nf3",
+    hint:"The king's knight can move to f3, where it attacks e5 and d4.",
+    success:"Nf3 develops a piece, influences the centre and helps prepare kingside castling. Knights are usually most effective when they have access to central squares."
+  },
+  centralCapture: {
+    title:"Capture in the centre",
+    level:"INTERMEDIATE",
+    story:"Black has advanced a central pawn. Your d-pawn can capture it. Before taking, notice how the capture changes the central pawn structure.",
+    goal:"Play d4xe5.",
+    fen:"rnbqkbnr/pppp1ppp/8/4p3/3P4/8/PPP1PPPP/RNBQKBNR w KQkq e6 0 2",
+    from:"d4",to:"e5",san:"dxe5",
+    hint:"Your pawn on d4 can capture diagonally onto e5.",
+    success:"dxe5 wins the advanced pawn for now, but Black can often recapture with a piece. Central captures should be calculated rather than played automatically."
+  },
+  rookFile: {
+    title:"Activate a rook on an open file",
+    level:"INTERMEDIATE",
+    story:"The f-file is open. Your rook can move across the first rank to the e-file, where it has room to become active.",
+    goal:"Move the rook from f1 to e1.",
+    fen:"6k1/5ppp/8/8/8/8/5PPP/5RK1 w - - 0 1",
+    from:"f1",to:"e1",san:"Re1",
+    hint:"The e1-square is empty. Move your rook one square left.",
+    success:"Re1 places the rook on an open file. Rooks become more powerful when they have clear lines and can enter the opponent's position."
+  },
+  kingSupport: {
+    title:"Use your king to support a pawn",
+    level:"INTERMEDIATE",
+    story:"Your pawn is ready to advance, but the king should help control the square in front of it. Improve the king before rushing the pawn.",
+    goal:"Move the king from d4 to c4 to support the pawn from a safe square.",
+    fen:"8/8/4k3/8/3KP3/8/8/8 w - - 0 1",
+    from:"d4",to:"c4",san:"Kc4",
+    hint:"The black king on e6 controls d5 and e5. Look for a safe king move that stays close to the pawn.",
+    success:"Kc4 keeps your king active and close to the passed pawn while avoiding the squares controlled by the opposing king. In king-and-pawn endings, king safety and opposition matter as much as pawn speed."
+  }
+
+  ,forkAlt1:{title:"Knight fork: a second king-and-queen pattern",level:"INTERMEDIATE",story:"The king and queen are on different squares. Find the knight jump that attacks both at once.",goal:"Play Nc7+ to fork the king and queen.",fen:"k2bq3/8/8/3N4/8/8/8/4K3 w - - 0 1",from:"d5",to:"c7",san:"Nc7+",hint:"The knight on c7 attacks a8 and e8 at the same time.",success:"Nc7+ checks the king on a8 and attacks the queen on e8. A fork works because one move creates two threats that cannot both be answered."},
+  forkAlt2:{title:"Knight fork: find two targets",level:"INTERMEDIATE",story:"The black king and queen are separated by several files. Look for a knight move that attacks both.",goal:"Play Nf2+.",fen:"4K3/8/8/8/4N3/7k/8/3q4 w - - 0 1",from:"e4",to:"f2",san:"Nf2+",hint:"A knight on f2 attacks h1 and d1.",success:"Nf2+ checks the king on h1 and attacks the queen on d1. Before counting material, calculate the legal king replies."},
+  pinAlt1:{title:"Absolute pin: the king is behind the piece",level:"INTERMEDIATE",story:"A bishop and king are lined up with an opposing knight between them. The knight cannot move freely without exposing its king.",goal:"Play d3 while recognising the knight on f7 is pinned.",fen:"6k1/5n2/8/8/2B5/8/3P4/4K3 w - - 0 1",from:"d2",to:"d3",san:"d3",hint:"Trace the bishop's diagonal from c4 through f7 to the king on g8.",success:"The knight on f7 is absolutely pinned to the king. Moving it would expose the king to the bishop, so the knight cannot legally move off the line."},
+  pinAlt2:{title:"Rook pin: protect the king",level:"INTERMEDIATE",story:"A rook looks down a file at a knight with the enemy king directly behind it. Notice the tactical restriction.",goal:"Play a3 and identify the pinned knight on e7.",fen:"4k3/4n3/8/8/8/8/P7/4R1K1 w - - 0 1",from:"a2",to:"a3",san:"a3",hint:"Follow the e-file from the rook on e1 to the knight on e7 and king on e8.",success:"The rook pins the knight to the king. A pinned piece may be unable to move because doing so would expose its king to check."},
+  mateAlt1:{title:"Queen-and-king checkmate pattern",level:"INTERMEDIATE",story:"The opposing king is near the corner. Coordinate your queen with your king to cover every escape square.",goal:"Play Qb7#.",fen:"k7/8/1QK5/8/8/8/8/8 w - - 0 1",from:"b6",to:"b7",san:"Qb7#",hint:"Move the queen next to the king; your king protects the queen on b7.",success:"Qb7# is checkmate. The queen gives check and covers the escape squares, while the white king protects the queen."},
+  castleAlt1:{title:"Queenside castling",level:"BEGINNER–INTERMEDIATE",story:"The queenside path is clear and the king and rook have not moved. Castle on the queenside.",goal:"Play O-O-O.",fen:"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",from:"e1",to:"c1",san:"O-O-O",hint:"Move the king two squares toward the a-file rook.",success:"Queenside castling places the king on c1 and rook on d1. The king may not castle out of, through, or into check."},
+  castleAlt2:{title:"Castle as Black",level:"INTERMEDIATE",story:"It is Black's turn. The kingside path is clear and Black still has castling rights.",goal:"Play O-O as Black.",fen:"r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 0 1",from:"e8",to:"g8",san:"O-O",hint:"Select the black king on e8 and move it two squares toward the h8 rook.",success:"Black castles kingside: the king goes to g8 and rook to f8. Castling is available only if all king-safety and movement conditions are met."},
+  promotionAlt1:{title:"Promote on a different file",level:"BEGINNER–INTERMEDIATE",story:"Your passed pawn is one square from promotion. The new queen will give check along the eighth rank.",goal:"Play b8=Q+.",fen:"7k/1P6/8/8/8/8/8/7K w - - 0 1",from:"b7",to:"b8",san:"b8=Q+",hint:"Advance the pawn one square and choose a queen.",success:"b8=Q+ promotes with check. Promotion changes a pawn into a queen, rook, bishop or knight; choose the piece that best fits the position."},
+  promotionAlt2:{title:"Promotion with a long-range check",level:"BEGINNER–INTERMEDIATE",story:"A passed pawn can promote and immediately attack the opposing king across the back rank.",goal:"Play g8=Q+.",fen:"k7/6P1/7K/8/8/8/8/8 w - - 0 1",from:"g7",to:"g8",san:"g8=Q+",hint:"The queen on g8 will attack the king on a8 along the eighth rank.",success:"g8=Q+ promotes and checks the king. Always inspect whether the new piece is safe and whether the opponent has a forcing reply."},
+  rookFileAlt1:{title:"Rook activity: use an open file",level:"INTERMEDIATE",story:"The a-file is completely open. Move your rook to the eighth rank to activate it and give check.",goal:"Play Ra8+.",fen:"7k/8/8/8/8/8/8/R5K1 w - - 0 1",from:"a1",to:"a8",san:"Ra8+",hint:"The rook can travel straight up the open a-file.",success:"Ra8+ activates the rook on an open file and creates a check. Open files let rooks influence the position from a distance."},
+  rookFileAlt2:{title:"Rook activity: reach the seventh rank",level:"INTERMEDIATE",story:"The f-file is open. Activate your rook by moving it up the file to create a direct check.",goal:"Play Rf8+.",fen:"6k1/8/8/8/8/8/8/5RK1 w - - 0 1",from:"f1",to:"f8",san:"Rf8+",hint:"The rook can travel up the f-file; the black king is on g8.",success:"Rf8+ places the rook on an active square and checks the king. Rooks become powerful when they control open files and invade the opponent's position."}
+
+  ,mateAlt2:{title:"Queen checkmate: restrict the king",level:"INTERMEDIATE",story:"The black king is in the corner. Use the queen and king together to cover the remaining escape squares.",goal:"Play Qg2#.",fen:"8/8/8/8/8/5KQ1/8/7k w - - 0 1",from:"g1",to:"g2",san:"Qg2#",hint:"The queen moves next to the king and is protected by the white king on f3.",success:"Qg2# is checkmate. The queen gives the check and controls the escape squares, while the white king protects the queen."},
+  castleAlt3:{title:"Castle after developing",level:"BEGINNER–INTERMEDIATE",story:"The opening has begun and your kingside path is clear. Complete development by castling.",goal:"Play O-O.",fen:"r3k2r/ppp2ppp/8/8/8/8/PPP2PPP/R3K2R w KQkq - 0 1",from:"e1",to:"g1",san:"O-O",hint:"Move the king two squares toward the h1 rook.",success:"Castling places the king on g1 and rook on f1. It improves king safety and helps connect the rooks, provided the king does not cross an attacked square."}
+
+};
+
+let lessonChess = new Chess();
+let lessonSelected = null;
+let lessonSolved = false;
+let lessonExampleIndex = 0;
+const lessonExampleGroups={
+ opening:["opening","openingKnight","openingD4","developBishop","knightDevelop"],
+ openingKnight:["openingKnight","knightDevelop","opening","developBishop"],
+ openingD4:["openingD4","opening","centralCapture","openingKnight"],
+ captureQueen:["captureQueen","rookCapture","centralCapture","queenTrade"],
+ promotion:["promotion","promotionChoice","promotionAlt1","promotionAlt2"],
+ fork:["fork","forkPractice","forkAlt1","forkAlt2"], forkPractice:["forkPractice","fork","forkAlt1","forkAlt2"],
+ pin:["pin","pinPractice","pinAlt1","pinAlt2"], pinPractice:["pinPractice","pin","pinAlt1","pinAlt2"],
+ mate:["mate","backRank","mateAlt1","mateAlt2"], backRank:["backRank","mate","mateAlt1","mateAlt2"],
+ queenCapture:["queenCapture","rookCapture","centralCapture","queenTrade"], promotionChoice:["promotionChoice","promotion","promotionAlt1","promotionAlt2"],
+ castle:["castle","castleAlt1","castleAlt2","castleAlt3"], developBishop:["developBishop","openingKnight","knightDevelop","opening"],
+ rookCapture:["rookCapture","captureQueen","queenCapture","centralCapture"], knightDevelop:["knightDevelop","openingKnight","opening","developBishop"],
+ centralCapture:["centralCapture","openingD4","captureQueen","rookCapture"], rookFile:["rookFile","rookFileAlt1","rookFileAlt2","rookCapture"],
+ kingSupport:["kingSupport","passedPawn","kingActivity","promotion"], kingActivity:["kingActivity","kingSupport","passedPawn","rookFile"],
+ queenTrade:["queenTrade","queenCapture","rookCapture","kingActivity"], passedPawn:["passedPawn","kingSupport","promotion","kingActivity"]
+};
+function lessonExamples(){const id=document.getElementById("lessonSelect").value;return (lessonExampleGroups[id]||[id,"opening","fork","kingActivity"]).map(k=>lessonScenarios[k]).filter(Boolean);}
+function currentLesson() {const list=lessonExamples();return list[lessonExampleIndex%list.length]||lessonScenarios.opening;}
+function loadLesson() {
+  lessonExampleIndex=0;loadLessonExample();
+}
+function loadLessonExample() {
+  const item=currentLesson();lessonChess.load(item.fen);lessonSelected=null;lessonSolved=false;
+  const list=lessonExamples();
+  document.getElementById("lessonStory").innerHTML=
+    `<div class="lesson-tag">${item.level} · EXAMPLE ${lessonExampleIndex+1} OF ${list.length}</div>`+
+    `<div class="lesson-story-title">${item.title}</div>`+
+    `<p>${item.story}</p><b>YOUR GOAL</b><p>${item.goal}</p>`+
+    `<p class="muted"><b>LESSON FOCUS</b><br>Try to solve this position first. The explanation appears after you find the move.</p>`;
+  document.getElementById("lessonFeedback").textContent="Your turn: choose a piece, then choose its destination square. Use Hint if you get stuck.";
+  document.getElementById("lessonExampleProgress").textContent=`Example ${lessonExampleIndex+1} of ${list.length}`;
+  updateLessonProgress();renderLessonBoard();
+}
+function renderLessonBoard() {
+  const target=document.getElementById("lessonBoard");target.innerHTML="";const grid=lessonChess.board();
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const sq=String.fromCharCode(97+c)+(8-r),piece=grid[r][c],cell=document.createElement("div");
+    cell.className="square "+((r+c)%2?"dark":"light");
+    if(lessonSelected===sq)cell.classList.add("lesson-selected");
+    if(lessonSelected&&lessonChess.moves({square:lessonSelected,verbose:true}).some(m=>m.to===sq))cell.classList.add("possible");
+    if(piece){const span=document.createElement("span");span.textContent=symbols[piece.color+piece.type];span.className=piece.color==="w"?"white-piece":"black-piece";cell.appendChild(span);}
+    cell.addEventListener("click",()=>lessonClick(sq));target.appendChild(cell);
+  }
+}
+function lessonClick(square) {
+  if(lessonSolved)return;
+  if(lessonSelected){const item=currentLesson(),from=lessonSelected;let move=null;
+    try{move=lessonChess.move({from,to:square,promotion:"q"});}catch(e){}
+    if(move){if(from===item.from&&square===item.to){
+      lessonSolved=true;const id=document.getElementById("lessonSelect").value;
+      const progress=readLocalJSON("chess_lesson_example_progress",{});progress[id]=progress[id]||[];
+      if(!progress[id].includes(lessonExampleIndex))progress[id].push(lessonExampleIndex);writeLocalJSON("chess_lesson_example_progress",progress);
+      const completed=readLocalJSON("chess_lessons_completed",[]);
+      if(progress[id].length>=lessonExamples().length&&!completed.includes(id)){completed.push(id);writeLocalJSON("chess_lessons_completed",completed);}
+      document.getElementById("lessonFeedback").innerHTML=`<b>✓ CORRECT — ${move.san}</b><p>${item.success}</p><p><b>Learning check:</b> What feature made this move work? Identify the opponent's best response before continuing.</p>`;
+      updateLessonProgress();
+    }else{lessonChess.undo();document.getElementById("lessonFeedback").textContent="That move is legal, but it does not meet this example's goal. Look for the key idea, then try again.";}}
+    lessonSelected=null;
+  }else{const piece=lessonChess.get(square);if(piece&&piece.color===lessonChess.turn())lessonSelected=square;}
+  renderLessonBoard();
+}
+function updateLessonProgress(){const total=document.getElementById("lessonSelect").options.length,completed=readLocalJSON("chess_lessons_completed",[]);document.getElementById("lessonProgress").textContent=`Lessons completed: ${completed.length} / ${total} (solve every example in a lesson)`;}
+document.getElementById("lessonSelect").onchange=loadLesson;
+document.getElementById("lessonReset").onclick=loadLessonExample;
+document.getElementById("lessonHint").onclick=()=>{document.getElementById("lessonFeedback").textContent=currentLesson().hint;};
+document.getElementById("lessonPrevExample").onclick=()=>{lessonExampleIndex=(lessonExampleIndex+lessonExamples().length-1)%lessonExamples().length;loadLessonExample();};
+document.getElementById("lessonNextExample").onclick=()=>{lessonExampleIndex=(lessonExampleIndex+1)%lessonExamples().length;loadLessonExample();};
+document.getElementById("lessonNext").onclick=()=>{const select=document.getElementById("lessonSelect");select.selectedIndex=(select.selectedIndex+1)%select.options.length;loadLesson();};
+loadLesson();
+const ratingMarks={Spectacular:"!!!",Brilliant:"!!",Excellent:"!", "Very Good":"✓", Good:"+", Dubious:"?!", Inaccuracy:"!?", Mistake:"?", Blunder:"??"};
+const ratingColors={Spectacular:"#b78be8",Brilliant:"#54b9c5",Excellent:"#62b7d4", "Very Good":"#64b879", Good:"#8ebc78", Dubious:"#c7ae58", Inaccuracy:"#e5b94c", Mistake:"#e07838", Blunder:"#d9534f"};
+
+const ratingExamplesBoard=[
+  {name:"Spectacular — checkmate",fen:"7k/8/5KQ1/8/8/8/8/8 w - - 0 1",from:"g6",to:"g7",san:"Qg7#",rating:"Spectacular",text:"White plays Qg7#: the queen gives checkmate, supported by the king. A game-ending move earns the top label."},
+  {name:"Brilliant — tactical sacrifice example",fen:"4k3/8/8/8/8/2b5/4R3/4K3 w - - 0 1",from:"e2",to:"e3",san:"Re3",rating:"Brilliant",text:"Illustrative brilliant-move marker. In real games, a brilliant move usually involves a difficult, sound sacrifice or a hidden tactical idea; this simple demo is a visual example, not a verified engine verdict."},
+  {name:"Excellent — strong central move",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",from:"e2",to:"e4",san:"e4",rating:"Excellent",text:"e4 claims central space and opens lines for the queen and bishop. A strong, principled move."},
+  {name:"Good — developing a knight",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",from:"b1",to:"c3",san:"Nc3",rating:"Good",text:"Nc3 develops a knight and controls central squares. Useful and sound, even if another move may be preferred."},
+  {name:"Inaccuracy — slow move",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",from:"a2",to:"a3",san:"a3",rating:"Inaccuracy",text:"a3 is legal but usually less urgent than developing a piece or contesting the centre. This example illustrates a lost-tempo idea."},
+  {name:"Blunder — leaves the queen en prise",fen:"4r2k/8/8/8/8/8/P3Q3/6K1 w - - 0 1",from:"a2",to:"a3",san:"a3",rating:"Blunder",text:"White plays a3 and ignores the black rook's attack on the queen at e2. Black can capture the queen next. Check what is attacked before making a quiet move."},
+  {name:"Very Good — castle to safety",fen:"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",from:"e1",to:"g1",san:"O-O",rating:"Very Good",text:"Castling improves king safety and brings the rook toward the centre. In a real position, first check that the king does not castle through check."},
+  {name:"Dubious — move a developed piece again",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",from:"h2",to:"h3",san:"h3",rating:"Dubious",text:"A quiet pawn move can be useful, but early in the opening it may spend a tempo before developing pieces or contesting the centre."},
+  {name:"Mistake — allow a simple capture",fen:"4k3/8/8/8/8/8/4q3/4R1K1 w - - 0 1",from:"g1",to:"h1",san:"Kh1",rating:"Mistake",text:"The queen on e2 is directly capturable by the rook on e1, but moving the king instead fails to address the immediate material opportunity. Check forcing captures first."},
+  {name:"Excellent — central pawn advance",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",from:"d2",to:"d4",san:"d4",rating:"Excellent",text:"d4 claims central space and opens the c1-bishop's diagonal. It is a principled alternative to e4."},
+  {name:"Good — develop with tempo",fen:"rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",from:"g1",to:"f3",san:"Nf3",rating:"Good",text:"Nf3 develops a knight, controls central squares and attacks the e5-pawn. Development with a useful threat is often efficient."}
+];
+let ratingExampleIndex=0;
+function renderRatingExample(){
+  const item=ratingExamplesBoard[ratingExampleIndex];
+  const game=new Chess(item.fen);
+  try{game.move(item.san);}catch(e){}
+  const grid=game.board(),target=document.getElementById("ratingExampleBoard");
+  target.innerHTML="";
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const sq=String.fromCharCode(97+c)+(8-r),p=grid[r][c];
+    const cell=document.createElement("div");
+    cell.className="square "+((r+c)%2?"dark":"light");
+    if(sq===item.from)cell.classList.add("rating-example-origin");
+    if(sq===item.to){
+      cell.classList.add("rating-example-dest");
+      cell.style.setProperty("--move-color",ratingColors[item.rating]);
+      const badge=document.createElement("span");badge.className="move-rating";
+      badge.textContent=ratingMarks[item.rating];badge.style.background=ratingColors[item.rating];
+      cell.appendChild(badge);
+    }
+    if(p){const span=document.createElement("span");span.textContent=symbols[p.color+p.type];span.className=p.color==="w"?"white-piece":"black-piece";cell.appendChild(span);}
+    if(r===7||c===0){const co=document.createElement("span");co.className="coordinate";co.textContent=r===7&&c===0?sq:(r===7?String.fromCharCode(97+c):String(8-r));cell.appendChild(co);}
+    target.appendChild(cell);
+  }
+  document.getElementById("ratingExampleText").innerHTML=`<b>${item.name}</b> — ${item.text} <br><small>Move shown: ${item.san} · ${item.rating}</small>`;
+}
+document.getElementById("ratingExamplePrev").onclick=()=>{
+  ratingExampleIndex=(ratingExampleIndex+ratingExamplesBoard.length-1)%ratingExamplesBoard.length;renderRatingExample();
+};
+document.getElementById("ratingExampleNext").onclick=()=>{
+  ratingExampleIndex=(ratingExampleIndex+1)%ratingExamplesBoard.length;renderRatingExample();
+};
+function buildRatingGuide(){
+  const guide=document.getElementById("ratingGuide");
+  const order=["Spectacular","Brilliant","Excellent","Very Good","Good","Dubious","Inaccuracy","Mistake","Blunder"];
+  const descriptions={
+    Spectacular:"A game-ending or exceptionally decisive move, such as a clean checkmate.",
+    Brilliant:"A rare, sound tactical idea—often a difficult sacrifice that works.",
+    Excellent:"A top-quality move that closely matches the engine's preferred continuation.",
+    "Very Good":"A strong move with little or no meaningful drawback.",
+    Good:"A sound, useful move that keeps the position healthy.",
+    Dubious:"Questionable; a more purposeful move was likely available.",
+    Inaccuracy:"Gives away some positional or tactical advantage.",
+    Mistake:"A significant error that gives the opponent a useful opportunity.",
+    Blunder:"A major error that can lose material or allow a decisive attack."
+  };
+  guide.innerHTML=order.map(name=>`<p><span class="move-rating" style="position:static;display:inline-flex;background:${ratingColors[name]}">${ratingMarks[name]}</span><b>${name}</b> — ${descriptions[name]}</p>`).join("");
+}
+buildRatingGuide();renderRatingExample();
+function animatePiece(from,to,piece,color) {
+  // Capture the old board geometry before rebuilding it. The destination glyph
+  // is hidden in the new board while a single overlay travels from source to target.
+  const oldCells=[...board.children];
+  const source=oldCells.find(x=>x.dataset.square===from);
+  const targetOld=oldCells.find(x=>x.dataset.square===to);
+  if(!source||!targetOld){render();return;}
+  const sourceRect=source.getBoundingClientRect();
+  const destRect=targetOld.getBoundingClientRect();
+  const glyph=symbols[color+piece];
+  render();
+  const dest=[...board.children].find(x=>x.dataset.square===to);
+  const destGlyph=dest&&dest.querySelector(".piece-glyph");
+  if(destGlyph){
+    destGlyph.style.visibility="hidden";
+    destGlyph.setAttribute("aria-hidden","true");
+  }
+  const ghost=document.createElement("span");
+  ghost.className="moving-piece "+(color==="w"?"white-piece":"black-piece");
+  ghost.textContent=glyph;
+  ghost.style.width=sourceRect.width+"px";
+  ghost.style.height=sourceRect.height+"px";
+  ghost.style.left=sourceRect.left+"px";
+  ghost.style.top=sourceRect.top+"px";
+  document.body.appendChild(ghost);
+  const dx=destRect.left-sourceRect.left,dy=destRect.top-sourceRect.top;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    ghost.style.transform=`translate(${dx}px,${dy}px)`;
+  }));
+  setTimeout(()=>{
+    ghost.remove();
+    if(destGlyph)destGlyph.style.visibility="";
+  },270);
+}
+
+function bookGuidance(){
+  const history=chess.history();
+  const lines=[
+    {moves:["e4"],name:"King's Pawn Opening",next:"...e5, ...c5, or ...e6",tip:"Fight for the centre and develop the knights and bishops."},
+    {moves:["e4","e5"],name:"Open Game",next:"Nf3",tip:"Develop the king's knight and attack the e5 pawn."},
+    {moves:["e4","e5","Nf3"],name:"Open Game",next:"...Nc6",tip:"Black develops while defending the e5 pawn."},
+    {moves:["e4","e5","Nf3","Nc6"],name:"Italian / Ruy Lopez choices",next:"Bc4 or Bb5",tip:"Develop a bishop actively; both are established opening moves."},
+    {moves:["d4"],name:"Queen's Pawn Opening",next:"...d5 or ...Nf6",tip:"Claim central space and develop without blocking your bishops."},
+    {moves:["d4","d5"],name:"Closed Game",next:"c4 or Nf3",tip:"Challenge Black's central pawn or develop a piece."},
+    {moves:["d4","d5","c4"],name:"Queen's Gambit",next:"...e6, ...c6, or ...dxc4",tip:"White offers the c-pawn to challenge the centre; Black has several sound responses."},
+    {moves:["e4","c5"],name:"Sicilian Defence",next:"Nf3",tip:"Develop and prepare to challenge Black's central control."},
+    {moves:["e4","e6"],name:"French Defence",next:"d4",tip:"Black challenges the centre with a solid pawn structure."},
+    {moves:["e4","c6"],name:"Caro-Kann Defence",next:"d4",tip:"A solid central challenge with a reliable pawn structure."},
+    {moves:["e4","d5"],name:"Scandinavian Defence",next:"exd5",tip:"Black immediately challenges the e4 pawn."},
+    {moves:["d4","Nf6","c4","g6"],name:"King's Indian Defence setup",next:"Nc3 or Nf3",tip:"Black prepares a kingside fianchetto and counterplay."},
+    {moves:["d4","Nf6","c4","e6"],name:"Indian Defence",next:"Nc3 or Nf3",tip:"Flexible development with several established systems."},
+    {moves:["e4","e5","Nf3","Nc6","Bb5"],name:"Ruy Lopez",next:"...a6",tip:"White pressures the knight that supports e5."},
+    {moves:["e4","e5","Nf3","Nc6","Bc4"],name:"Italian Game",next:"...Bc5 or ...Nf6",tip:"White develops actively toward the centre and kingside."},
+    {moves:["d4","d5","c4","e6"],name:"Queen's Gambit Declined",next:"Nc3 or Nf3",tip:"Black reinforces the centre and keeps a solid structure."}
+  ];
+  const line=lines.filter(x=>x.moves.length<=history.length&&x.moves.every((m,i)=>history[i]===m)).sort((a,b)=>b.moves.length-a.moves.length)[0];
+  document.getElementById("bookPanel").innerHTML=line?`<b>BOOK: ${line.name}</b><br><b>Common continuation:</b> ${line.next}<br>${line.tip}<br><small>Opening reference only; not a forced or only move.</small>`:"<b>OPENING BOOK</b><br>No matching line in the small built-in opening guide. Develop pieces, contest the centre, and keep your king safe.";
+}
+const openingRepertoire=[
+ {min:100,max:2000,moves:["e4","e5","Nf3","Nc6","Bc4","Bc5"]},
+ {min:100,max:2000,moves:["d4","d5","Nf3","Nf6","Bf4","e6"]},
+ {min:500,max:2000,moves:["e4","c5","Nf3","d6","d4","cxd4"]},
+ {min:700,max:2000,moves:["e4","e6","d4","d5","Nc3","Nf6"]},
+ {min:900,max:2000,moves:["e4","c6","d4","d5","Nc3","dxe4"]},
+ {min:1100,max:2000,moves:["e4","e5","Nf3","Nc6","Bb5","a6"]},
+ {min:1200,max:2000,moves:["d4","Nf6","c4","g6","Nc3","Bg7"]}
+];
+function chooseBookMove(){
+ const hist=chess.history();
+ const candidates=[];
+ openingRepertoire.filter(line=>elo>=line.min&&elo<=line.max&&hist.length<line.moves.length&&line.moves.slice(0,hist.length).every((m,i)=>m===hist[i])).forEach(line=>{
+   const san=line.moves[hist.length];
+   const legal=chess.moves({verbose:true}).find(m=>m.san===san);
+   if(legal)candidates.push(legal);
+ });
+ if(!candidates.length)return null;
+ return candidates[Math.floor(Math.random()*candidates.length)];
+}
+function choosePersonalityMove(depth){
+ const base=bestMove(depth); if(!base)return null;
+ const legal=chess.moves({verbose:true});
+ if(personality==="balanced")return base.move;
+ const ranked=legal.map(m=>{
+   chess.move(m);const score=evaluate();const check=chess.in_check();chess.undo();
+   const sign=chess.turn()==="w"?1:-1;
+   let bonus=0;
+   if(personality==="aggressive"){if(m.captured)bonus+=55;if(check)bonus+=75;if(m.piece==="q")bonus+=8;}
+   if(personality==="defensive"){if(m.captured)bonus+=12;if(m.piece==="k")bonus-=12;}
+   if(personality==="positional"){if(["n","b"].includes(m.piece))bonus+=28;if(m.piece==="p"&&["d4","e4","d5","e5"].includes(m.to))bonus+=24;}
+   if(personality==="tactical"){if(m.captured)bonus+=70;if(check)bonus+=90;if(m.promotion)bonus+=120;}
+   return {m,score:sign*score+bonus};
+ }).sort((a,b)=>b.score-a.score);
+ return ranked[0]?.m||base.move;
+}
+function analysisAllowed(){return gameEnded && (reviewMode || chess.game_over());}
+function updateAnalysisControls(){
+ const allowed=analysisAllowed();
+ ["bestMoveBtn","threatBtn","previous","next","watch"].forEach(id=>{
+   const b=document.getElementById(id);b.disabled=!allowed;
+   b.title=allowed?"Available in game review or after the game.":"Available only in game review or after the game.";
+ });
+}
+function threatSummary(){
+ if(!analysisAllowed())return;
+ const captures=chess.moves({verbose:true}).filter(m=>m.captured);
+ const panel=document.getElementById("threatPanel");
+ if(!captures.length){panel.textContent="No immediate legal captures are available in this reviewed position.";return;}
+ panel.innerHTML="<b>Available captures in this position:</b> "+captures.slice(0,8).map(m=>`${m.san} (target ${m.to})`).join(", ")+". These are legal captures, not a guarantee that the captured piece is undefended.";
+}
+function drawBestMove(){
+ if(!analysisAllowed())return;
+ const result=bestMove(elo>=1200?3:2);
+ if(!result?.move){document.getElementById("analysis").textContent="No legal move available.";return;}
+ arrows=arrows.filter(a=>!a.review);
+ arrows.push({from:result.move.from,to:result.move.to});
+ drawArrows();
+ document.getElementById("analysis").innerHTML=`<b>Best move in this reviewed position:</b> ${result.move.san}<br>Blue and green squares mark the move's start and destination. This is an approximate search.`;
+}
+
+function describeMove(san){
+  if(!san||san==="None")return "No clear alternative was found.";
+  const bits=[];
+  if(san.includes("#"))bits.push("it is checkmate");
+  else if(san.includes("+"))bits.push("it gives check");
+  if(san.includes("x"))bits.push("it wins or exchanges a piece");
+  if(san.includes("O-O"))bits.push("it castles and improves king safety");
+  return bits.length?bits.join(" and "):"it improves the position";
+}
+function coachText(m){
+  if(!m)return "Select a move in the game review to see coaching.";
+  const details=[];
+  if(m.san.includes("#"))details.push("This move ends the game with checkmate.");
+  else if(m.san.includes("+"))details.push("This move gives check and forces a king response.");
+  if(m.san.includes("x"))details.push("It makes a capture; check whether the capturing piece is protected.");
+  if(m.piece==="n"||m.piece==="b")details.push("It develops a minor piece.");
+  const better=m.best&&m.best!==m.san
+    ? `The engine preferred ${m.best}: ${describeMove(m.best)}. The blue square marks its starting square; the green square marks its destination.`
+    : "The engine did not find a clearly better move at this search depth.";
+  return `<b>Coach:</b> ${m.san} was ${m.rating.toLowerCase()}. ${details.join(" ")} ${better}`.trim();
+}
+
+function updateBookAndResult(){bookGuidance();if(chess.game_over())showGameResult();}
+function saveFinishedGame(resultLabel){
+ if(gameSaved)return;gameSaved=true;
+ if(!currentUser)return;
+ const accounts=loadAccounts();const user=accounts.find(a=>a.username===currentUser);if(!user)return;
+ const aiRating=elo;const actual=resultLabel==="win"?1:resultLabel==="draw"?.5:0;
+ const expected=1/(1+Math.pow(10,(aiRating-user.elo)/400));
+ const change=Math.round(24*(actual-expected));user.elo=Math.max(100,Math.min(3000,user.elo+change));
+ user.games=user.games||[];user.games.unshift({date:new Date().toISOString(),result:resultLabel,opponent:`Chess AI (${elo})`,change,accuracy:document.getElementById("accuracy").textContent,pgn:chess.pgn(),records:records.slice(),snapshots:snapshots.slice(),finalFen:chess.fen()});
+ user.games=user.games.slice(0,100);user.wins=(user.wins||0)+(resultLabel==="win"?1:0);user.losses=(user.losses||0)+(resultLabel==="loss"?1:0);user.draws=(user.draws||0)+(resultLabel==="draw"?1:0);saveAccounts(accounts);renderProfile();
+}
+function showGameResult(){
+  if(!chess.game_over())return;
+  gameEnded=true;
+  reviewMode=true;
+  let title="DRAW",detail="The game is drawn.";
+  if(chess.in_checkmate()){title=(chess.turn()==="w"?"BLACK":"WHITE")+" WINS";detail="Checkmate — the game is over.";}
+  else if(chess.in_stalemate())detail="Stalemate — the player to move has no legal moves and is not in check.";
+  else if(chess.in_threefold_repetition())detail="Draw by threefold repetition.";
+  else if(chess.insufficient_material())detail="Draw by insufficient material.";
+  else if(chess.in_draw())detail="Draw by the game's draw rules.";
+  const humanWon=(chess.in_checkmate()&&(chess.turn()!==human));
+  saveFinishedGame(chess.in_draw()?"draw":humanWon?"win":"loss");
+  document.getElementById("resultTitle").textContent=title;
+  document.getElementById("resultDetail").textContent=detail;
+  document.getElementById("gameResult").style.display="flex";
+  render();
+}
+
+
+
+function endByResignation(){
+ if(chess.game_over()||thinking||watching)return;
+ if(!confirm("Resign this game?"))return;
+ gameEnded=true;reviewMode=true;
+ saveFinishedGame("loss");
+ document.getElementById("resultTitle").textContent="YOU RESIGNED";
+ document.getElementById("resultDetail").textContent="The game is recorded as a loss.";
+ document.getElementById("gameResult").style.display="flex";
+ render();
+}
+function offerDraw(){
+ if(chess.game_over()||thinking||watching)return;
+ const whiteScore=evaluate();const aiAdv=human==="w"?-whiteScore:whiteScore;
+ if(aiAdv<180){
+  gameEnded=true;reviewMode=true;
+  saveFinishedGame("draw");document.getElementById("resultTitle").textContent="DRAW ACCEPTED";
+  document.getElementById("resultDetail").textContent="The AI accepts the draw offer.";
+ }else{
+  alert("The AI declines the draw offer because it evaluates its position as favourable. The game continues.");
+  return;
+ }
+ document.getElementById("gameResult").style.display="flex";
+ render();
+}
+document.getElementById("resignBtn").onclick=endByResignation;
+document.getElementById("drawOfferBtn").onclick=offerDraw;
+
+// Simple synthesized chess sounds; audio starts only after the user interacts.
+let audioContext=null;
+function playSound(kind){
+  if(!document.getElementById("soundToggle")?.checked)return;
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return;
+    audioContext=audioContext||new Ctx();
+    if(audioContext.state==="suspended")audioContext.resume();
+    const now=audioContext.currentTime;
+    const notes=kind==="good"?[660,880]:kind==="bad"?[220,165]:kind==="capture"?[420,300]:kind==="end"?[523,659,784]:[360,460];
+    notes.forEach((freq,i)=>{
+      const osc=audioContext.createOscillator();
+      const gain=audioContext.createGain();
+      osc.type=kind==="bad"?"triangle":"sine";
+      osc.frequency.value=freq;
+      gain.gain.setValueAtTime(.0001,now+i*.075);
+      gain.gain.exponentialRampToValueAtTime(.09,now+i*.075+.012);
+      gain.gain.exponentialRampToValueAtTime(.0001,now+i*.075+.13);
+      osc.connect(gain);gain.connect(audioContext.destination);
+      osc.start(now+i*.075);osc.stop(now+i*.075+.15);
+    });
+  }catch(e){}
+}
+function soundForMove(move,analysis){
+  if(move.san.includes("#"))playSound("end");
+  else if(move.captured)playSound("capture");
+  else if(["Spectacular","Brilliant","Excellent","Very Good"].includes(analysis.rating))playSound("good");
+  else if(["Mistake","Blunder"].includes(analysis.rating))playSound("bad");
+  else playSound("move");
+}
+document.getElementById("copyFen").onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(chess.fen());
+    document.getElementById("toolStatus").textContent="FEN copied.";
+  }catch(e){document.getElementById("toolStatus").textContent="Clipboard access is unavailable in this browser context.";}
+};
+document.getElementById("exportPgn").onclick=()=>{
+  const blob=new Blob([chess.pgn()],{type:"application/x-chess-pgn"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="chess-game.pgn";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  document.getElementById("toolStatus").textContent="PGN exported.";
+};
+document.getElementById("soundToggle").onchange=e=>{
+  document.getElementById("toolStatus").textContent=e.target.checked?"Sound effects enabled.":"Sound effects muted.";
+};
+document.getElementById("personality").onchange=e=>{personality=e.target.value;document.getElementById("toolStatus").textContent="AI personality: "+e.target.options[e.target.selectedIndex].text;};
+document.getElementById("thinkTime").oninput=e=>{thinkTime=Number(e.target.value);document.getElementById("thinkTimeValue").textContent=thinkTime+" ms";};
+function applyAppearance(){
+ const boardTheme=document.getElementById("theme").value;
+ const pieceTheme=document.getElementById("pieceTheme").value;
+ document.body.className=[boardTheme==="classic"?"":"theme-"+boardTheme,"pieces-"+pieceTheme].filter(Boolean).join(" ");
+ try{localStorage.setItem("chess_theme",boardTheme);localStorage.setItem("chess_piece_theme",pieceTheme);}catch(e){}
+ render();
+}
+document.getElementById("theme").onchange=applyAppearance;
+document.getElementById("pieceTheme").onchange=applyAppearance;
+try{
+ const savedBoard=localStorage.getItem("chess_theme");if(savedBoard&&document.querySelector(`#theme option[value="${savedBoard}"]`))document.getElementById("theme").value=savedBoard;
+ const savedPieces=localStorage.getItem("chess_piece_theme");if(savedPieces&&document.querySelector(`#pieceTheme option[value="${savedPieces}"]`))document.getElementById("pieceTheme").value=savedPieces;
+}catch(e){}
+applyAppearance();
+document.getElementById("bestMoveBtn").onclick=drawBestMove;
+document.getElementById("threatBtn").onclick=threatSummary;
+function render() {
+  board.innerHTML="";
+  const b=chess.board();
+  const checkedKing=chess.in_check()
+    ? chess.board().flat().findIndex(p=>p&&p.type==="k"&&p.color===chess.turn())
+    : -1;
+  const legalFromSelected=selected
+    ? chess.moves({square:selected,verbose:true})
+    : [];
+  const shownMove=reviewIndex>0?records[reviewIndex-1]:null;
+
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const square=flipped
+        ? String.fromCharCode(104-c)+(r+1)
+        : String.fromCharCode(97+c)+(8-r);
+      const p=flipped?chess.get(square):b[r][c];
+      const el=document.createElement("div");
+      el.className="square "+((r+c)%2?"dark":"light");
+      el.setAttribute("role","gridcell");
+      el.dataset.square=square;
+      el.setAttribute("aria-label",square+(p?", "+(p.color==="w"?"white ":"black ")+p.type:""));
+
+      if(selected===square)el.classList.add("selected");
+      if(legalFromSelected.some(m=>m.to===square))el.classList.add("possible");
+      if(p&&p.type==="k"&&p.color===chess.turn()&&chess.in_check())
+        el.classList.add("in-check");
+      if(reviewMode&&reviewSuggestion){
+        if(square===reviewSuggestion.from)el.classList.add("analysis-best-from");
+        if(square===reviewSuggestion.to)el.classList.add("analysis-best-to");
+      }
+
+      if(reviewMode&&gameEnded&&shownMove&&(square===shownMove.from||square===shownMove.to)){
+        const moveColor=ratingColors[shownMove.rating]||"#e7c94a";
+        el.style.setProperty("--move-color",moveColor);
+        el.classList.add("last-move");
+        if(square===shownMove.from)el.classList.add("move-origin");
+        if(square===shownMove.to){
+          const moveSymbol=document.createElement("span");
+          moveSymbol.className="move-symbol";
+          moveSymbol.textContent=shownMove.san;
+          el.appendChild(moveSymbol);
+          const rating=document.createElement("span");
+          rating.className="move-rating";
+          rating.textContent=ratingMarks[shownMove.rating]||"?";
+          rating.title=shownMove.rating;
+          rating.style.background=ratingColors[shownMove.rating]||"#ddd";
+          el.appendChild(rating);
+        }
+      }
+
+      if(p){
+        const piece=document.createElement("span");
+        piece.textContent=pieceLabel(p.color,p.type);
+        piece.className=(p.color==="w"?"white-piece":"black-piece")+" piece-glyph";
+        el.appendChild(piece);
+      }
+
+      if(r===7||c===0){
+        const coordinate=document.createElement("span");
+        coordinate.className="coordinate";
+        coordinate.textContent=(c===0?square[1]:"")+(r===7?square[0]:"");
+        el.appendChild(coordinate);
+      }
+
+      el.onclick=()=>clickSquare(square);
+      board.appendChild(el);
+    }
+  }
+  drawArrows();
+
+  updateStats();
+  updateStatus();
+  renderMoves();
+  document.getElementById("liveGameSide").style.display=gameEnded?"none":"block";
+  document.getElementById("reviewSection").style.display=gameEnded?"block":"none";
+  document.getElementById("reviewSection").setAttribute("aria-hidden",String(!gameEnded));
+  renderRatingCounts();
+  updateAnalysisControls();
+}
+
+
+// Right-click + drag draws a persistent arrow without changing the chess position.
+board.addEventListener("contextmenu",e=>e.preventDefault());
+board.addEventListener("pointerdown",e=>{
+  if(e.button!==2)return;
+  const cell=e.target.closest(".square");
+  if(!cell)return;
+  e.preventDefault();
+  arrowDragStart=cell.dataset.square;
+  board.setPointerCapture?.(e.pointerId);
+});
+board.addEventListener("pointerup",e=>{
+  if(e.button!==2||!arrowDragStart)return;
+  const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest?.(".square");
+  const end=cell?.dataset.square;
+  if(end&&end!==arrowDragStart){
+    const idx=arrows.findIndex(a=>a.from===arrowDragStart&&a.to===end);
+    if(idx>=0)arrows.splice(idx,1);else arrows.push({from:arrowDragStart,to:end});
+  }else if(end){
+    arrows=arrows.filter(a=>a.from!==end&&a.to!==end);
+  }
+  arrowDragStart=null;drawArrows();
+});
+board.addEventListener("pointercancel",()=>{arrowDragStart=null;});
+
+function openPromotion(){
+ const box=document.getElementById("promotionChoices");box.innerHTML="";
+ ["q","r","b","n"].forEach(type=>{
+  const btn=document.createElement("button");btn.style.fontSize="30px";
+  btn.textContent=symbols[human+type]+" "+({q:"Queen",r:"Rook",b:"Bishop",n:"Knight"}[type]);
+  btn.onclick=()=>finishPromotion(type);box.appendChild(btn);
+ });
+ document.getElementById("promotionDialog").style.display="flex";
+}
+function finishPromotion(type){
+ if(!pendingPromotion)return;
+ const {from,to}=pendingPromotion;pendingPromotion=null;
+ document.getElementById("promotionDialog").style.display="none";
+ const before=chess.fen();const result=chess.move({from,to,promotion:type});
+ if(result){const analysis=analyzeMove(before,result.san);records.push({san:result.san,from:result.from,to:result.to,piece:result.piece,color:human,...analysis});snapshots.push(chess.fen());reviewIndex=records.length;selected=null;soundForMove(result,analysis);animatePiece(result.from,result.to,result.piece,result.color);updateBookAndResult();if(!chess.game_over())aiTurn();}
+ render();
+}
+document.getElementById("cancelPromotion").onclick=()=>{pendingPromotion=null;document.getElementById("promotionDialog").style.display="none";};
+
+function clickSquare(square) {
+  reviewMode=false;reviewSuggestion=null;
+  if(thinking||watching||chess.game_over()||
+     chess.turn()!==human||reviewIndex!==records.length)return;
+
+  if(selected){
+    try{
+      const moving=chess.get(selected);
+      if(moving&&moving.type==="p"&&((human==="w"&&square[1]==="8")||(human==="b"&&square[1]==="1"))){
+        pendingPromotion={from:selected,to:square};
+        openPromotion();
+        return;
+      }
+      const before=chess.fen();
+      const result=chess.move({from:selected,to:square});
+
+      if(result){
+        const analysis=analyzeMove(before,result.san);
+
+        records.push({
+          san:result.san,
+          from:result.from,
+          to:result.to,
+          piece:result.piece,
+          color:human,
+          ...analysis
+        });
+
+        snapshots.push(chess.fen());
+        reviewIndex=records.length;
+        selected=null;
+        soundForMove(result,analysis);
+        animatePiece(result.from,result.to,result.piece,result.color);
+        updateBookAndResult();
+
+        if(!chess.game_over())aiTurn();
+        return;
+      }
+    }catch(e){}
+
+    const p=chess.get(square);
+    selected=p&&p.color===human?square:null;
+  }else{
+    const p=chess.get(square);
+    if(p&&p.color===human)selected=square;
+  }
+  render();
+}
+
+async function aiTurn() {
+  reviewMode=false;reviewSuggestion=null;
+  thinking=true;
+  render();
+
+  await new Promise(resolve=>setTimeout(resolve,thinkTime));
+
+  const depth=elo<350?1:elo<1200?2:(thinkTime>=1800?4:3);
+  const moves=chess.moves({verbose:true});
+
+  if(!moves.length){
+    thinking=false;
+    render();
+    return;
+  }
+
+  let move;
+
+  const mistakeChance=Math.max(0,(2000-elo)/2100);
+
+  const bookMove=chooseBookMove();
+  if(bookMove && chess.history().length<10){
+    move=bookMove;
+  }else if(Math.random()<mistakeChance*.55){
+    move=moves[Math.floor(Math.random()*moves.length)];
+  }else{
+    move=choosePersonalityMove(depth);
+  }
+
+  if(move){
+    const before=chess.fen();
+    const result=chess.move(move);
+    const analysis=analyzeMove(before,result.san);
+    records.push({
+      san:result.san,
+      from:result.from,
+      to:result.to,
+      piece:result.piece,
+      color:result.color,
+      ...analysis
+    });
+    snapshots.push(chess.fen());
+    soundForMove(result,analysis);
+  }
+
+  thinking=false;
+  reviewIndex=records.length;
+  if(move)animatePiece(move.from,move.to,move.piece,move.color); else render();
+  updateBookAndResult();
+}
+
+function renderMoves() {
+  const el=document.getElementById("moves");
+  if(!el)return;
+  el.innerHTML="";
+  if(!gameEnded){el.textContent="Game review will appear here after the game ends.";return;}
+  records.forEach((m,i)=>{
+    const row=document.createElement("div");
+    row.className="move-row"+(reviewMode&&reviewIndex===i+1?" active":"");
+    row.textContent=(Math.floor(i/2)+1)+". "+(m.color==="w"?"White":"Black")+" "+m.san+" — "+(ratingMarks[m.rating]||"")+" "+m.rating;
+    row.onclick=()=>showReview(i+1);
+    el.appendChild(row);
+  });
+}
+
+function renderRatingCounts(){
+  const host=document.getElementById("ratingCounts");
+  if(!host)return;
+  if(!gameEnded){host.innerHTML="";return;}
+  const order=["Spectacular","Brilliant","Excellent","Very Good","Good","Dubious","Inaccuracy","Mistake","Blunder"];
+  const sides=[{label:"YOU",color:human},{label:human==="w"?"AI (BLACK)":"AI (WHITE)",color:human==="w"?"b":"w"}];
+  host.innerHTML=sides.map(side=>{
+    const counts=order.map(name=>({name,count:records.filter(m=>m.color===side.color&&m.rating===name).length}));
+    return `<div class="rating-count-side"><b>${side.label}</b><div class="rating-count-grid">${counts.map(x=>`<div class="rating-count-item"><span class="move-rating" style="position:static;display:inline-flex;background:${ratingColors[x.name]}">${ratingMarks[x.name]}</span><span>${x.count}</span><small>${x.name}</small></div>`).join("")}</div></div>`;
+  }).join("");
+}
+
+function showReview(index) {
+  if(!gameEnded)return;
+  if(watching)stopWatch();
+  reviewMode=true;
+  reviewIndex=Math.max(0,Math.min(records.length,index));
+  const afterFen=snapshots[reviewIndex];
+  const beforeFen=reviewIndex>0?snapshots[reviewIndex-1]:snapshots[0];
+  chess.load(afterFen);
+  selected=null;
+  const m=records[reviewIndex-1];
+  reviewSuggestion=null;
+  if(m&&reviewIndex>0){
+    const after=chess.fen();
+    chess.load(beforeFen);
+    const preferred=bestMove(elo>=1200?3:2);
+    if(preferred?.move&&preferred.move.san!==m.san)
+      reviewSuggestion={from:preferred.move.from,to:preferred.move.to,san:preferred.move.san};
+    chess.load(after);
+  }
+  if(m){
+    const better=reviewSuggestion
+      ? `<b>Better move:</b> ${reviewSuggestion.san}. The board highlights its start in blue and destination in green.<br>`
+      : `<b>Better move:</b> No clearly better move found at this search depth.<br>`;
+    document.getElementById("analysis").innerHTML=
+      `<b>MOVE:</b> ${m.san}<br>`+
+      `<b>RATING:</b> <span class="rating">${ratingMarks[m.rating]||""} ${m.rating}</span><br>`+
+      `<b>ESTIMATED EVALUATION LOSS:</b> ${m.loss} centipawns<br>`+
+      better+`<hr>${coachText(m)}<br>`+
+      `<small>Analysis is approximate; the search is not Stockfish-strength.</small>`;
+  }else{
+    document.getElementById("analysis").textContent="Starting position. Choose a move from the game list to review it.";
+  }
+  document.getElementById("watchStatus").textContent="Reviewing move "+reviewIndex+" / "+records.length;
+  render();
+  bookGuidance();
+  threatSummary();
+}
+
+function accuracyFor(color){
+  const list=records.filter(m=>m.color===color);
+  if(!list.length)return null;
+  return Math.round(list.reduce((sum,m)=>sum+100*Math.exp(-m.loss/180),0)/list.length);
+}
+function updateStats() {
+  const humanMoves=records.filter(m=>m.color===human);
+  const whiteAcc=accuracyFor("w"),blackAcc=accuracyFor("b"),humanAcc=accuracyFor(human);
+  const good=humanMoves.filter(m=>["Spectacular","Brilliant","Excellent","Very Good","Good"].includes(m.rating)).length;
+  const bad=humanMoves.filter(m=>["Blunder","Mistake","Inaccuracy","Dubious"].includes(m.rating)).length;
+  const avg=humanMoves.length?humanMoves.reduce((s,m)=>s+m.loss,0)/humanMoves.length:0;
+  // A rough performance band only; it must not be presented as a real Elo calculation.
+  const performance=humanMoves.length?Math.round(Math.max(100,Math.min(2200,1500-avg*2.2)) / 50)*50:null;
+  document.getElementById("projected").textContent=performance?`~${performance}`:"--";
+  document.getElementById("whiteAccuracy").textContent=whiteAcc===null?"--%":whiteAcc+"%";
+  document.getElementById("blackAccuracy").textContent=blackAcc===null?"--%":blackAcc+"%";
+  document.getElementById("accuracy").textContent=humanAcc===null?"--%":humanAcc+"%";
+  document.getElementById("good").textContent=good;
+  document.getElementById("bad").textContent=bad;
+}
+
+function updateStatus() {
+  if(chess.in_checkmate()){
+    status.textContent=(chess.turn()==="w"?"BLACK":"WHITE")+" WINS — CHECKMATE";
+  }else if(chess.in_stalemate()){
+    status.textContent="DRAW — STALEMATE";
+  }else if(chess.in_threefold_repetition()){
+    status.textContent="DRAW — THREEFOLD REPETITION";
+  }else if(chess.insufficient_material()){
+    status.textContent="DRAW — INSUFFICIENT MATERIAL";
+  }else if(chess.in_draw()){
+    status.textContent="DRAW";
+  }else if(thinking){
+    status.textContent="AI THINKING...";
+  }else{
+    status.textContent=
+      (chess.turn()==="w"?"WHITE":"BLACK")+" TO MOVE"+
+      (chess.in_check()?" — CHECK":"");
+  }
+}
+
+function stopWatch() {
+  watching=false;
+  clearInterval(watchTimer);
+  document.getElementById("watch").textContent="WATCH ALL";
+}
+
+function undo() {
+  if(thinking||watching||gameEnded||!records.length)return;
+  records.pop();snapshots.pop();
+  if(records.length&&records[records.length-1].color!==human){records.pop();snapshots.pop();}
+  chess.load(snapshots[snapshots.length-1]||new Chess().fen());
+  reviewIndex=records.length;selected=null;reviewMode=false;reviewSuggestion=null;
+  document.getElementById("analysis").textContent="Move undone. Review remains hidden until the game ends.";
+  render();bookGuidance();
+}
+
+document.getElementById("previous").onclick=()=>
+  showReview(reviewIndex-1);
+
+document.getElementById("next").onclick=()=>
+  showReview(reviewIndex+1);
+
+document.getElementById("watch").onclick=()=>{
+  if(!gameEnded)return;
+  if(watching){
+    stopWatch();
+    return;
+  }
+
+  showReview(0);
+  watching=true;
+  document.getElementById("watch").textContent="STOP";
+
+  watchTimer=setInterval(()=>{
+    if(reviewIndex>=records.length){
+      stopWatch();
+      return;
+    }
+    showReview(reviewIndex+1);
+    watching=true;
+  },1000);
+};
+
+document.getElementById("undo").onclick=undo;
+document.getElementById("flipBoard").onclick=()=>{
+  flipped=!flipped;
+  selected=null;
+  render();
+  document.getElementById("toolStatus").textContent=flipped?"Board flipped (Black's side).":"Board flipped (White's side).";
+};
+
+document.getElementById("clearArrows").onclick=()=>{arrows=[];drawArrows();};
+
+document.getElementById("restart").onclick=()=>{
+  gameSaved=false;gameEnded=false;stopWatch();reviewMode=false;reviewSuggestion=null;arrows=[];
+  chess.reset();
+  records=[];
+  snapshots=[chess.fen()];
+  reviewIndex=0;
+  selected=null;
+  thinking=false;
+  document.getElementById("analysis").textContent=
+    "Make a move to see its analysis.";
+  render();
+  if(human==="b")aiTurn();
+};
+
+document.getElementById("elo").oninput=e=>{
+  elo=Number(e.target.value);document.getElementById("eloValue").textContent=elo;
+};
+
+document.getElementById("color").onchange=e=>{
+  human=e.target.value;
+  document.getElementById("restart").click();
+};
+
+document.getElementById("resultNewGame").onclick=()=>{document.getElementById("gameResult").style.display="none";document.getElementById("restart").click();};
+document.getElementById("resultReview").onclick=()=>{document.getElementById("gameResult").style.display="none";showReview(records.length);};
+const ACCOUNT_KEY="chess_local_accounts_v1";
+function loadAccounts(){try{return JSON.parse(localStorage.getItem(ACCOUNT_KEY)||"[]");}catch(e){return[];}}
+function saveAccounts(list){try{localStorage.setItem(ACCOUNT_KEY,JSON.stringify(list));return true;}catch(e){return false;}}
+async function passwordDigest(value,salt="local-salt"){
+ const bytes=new TextEncoder().encode(salt+":"+value);
+ if(window.crypto&&crypto.subtle){const digest=await crypto.subtle.digest("SHA-256",bytes);return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");}
+ let h=2166136261;for(const b of bytes){h^=b;h=Math.imul(h,16777619);}return "local-demo-"+(h>>>0).toString(16);
+}
+function currentAccount(){return loadAccounts().find(a=>a.username===currentUser)||null;}
+function renderProfile(){
+ const a=currentAccount();document.getElementById("authArea").style.display=a?"none":"block";document.getElementById("profileArea").style.display=a?"block":"none";if(!a)return;
+ document.getElementById("profileHeading").textContent=`${a.avatar||"♟"} ${a.username}${a.title?" · "+a.title:""}`;
+ document.getElementById("profileStats").textContent=`Rating ${a.elo} · Wins ${a.wins||0} · Losses ${a.losses||0} · Draws ${a.draws||0} · Games ${(a.games||[]).length}`;
+ const list=document.getElementById("profileHistory");list.innerHTML="";
+ (a.games||[]).forEach((g,i)=>{const row=document.createElement("div");row.className="move-row";row.textContent=`${new Date(g.date).toLocaleString()} — ${g.result.toUpperCase()} vs ${g.opponent} · ${g.change>=0?"+":""}${g.change} rating`;const btn=document.createElement("button");btn.textContent="ANALYSE";btn.onclick=()=>{records=(g.records||[]).slice();snapshots=(g.snapshots||[g.finalFen]).slice();if(!snapshots.length)snapshots=[g.finalFen];reviewIndex=records.length;gameEnded=true;reviewMode=true;chess.load(g.finalFen);setTab("play");showReview(reviewIndex);};row.appendChild(btn);list.appendChild(row);});
+ document.getElementById("moderatorTools").style.display=a.username.toLowerCase()==="chess"?"block":"none";
+}
+document.getElementById("registerBtn").onclick=async()=>{
+ const username=document.getElementById("authUsername").value.trim();const password=document.getElementById("authPassword").value;const avatar=document.getElementById("authAvatar").value;
+ if(!/^[A-Za-z0-9_]{3,18}$/.test(username)||password.length<6){document.getElementById("authMessage").textContent="Use a 3–18 character username (letters, numbers, underscore) and a password of at least 6 characters.";return;}
+ const list=loadAccounts();if(list.some(a=>a.username.toLowerCase()===username.toLowerCase())){document.getElementById("authMessage").textContent="That username already exists in this browser.";return;}
+ const salt=(window.crypto&&crypto.getRandomValues)?Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,"0")).join(""):Math.random().toString(36).slice(2);
+ list.push({username,passwordSalt:salt,passwordHash:await passwordDigest(password,salt),avatar,elo:800,title:"",wins:0,losses:0,draws:0,games:[]});saveAccounts(list);currentUser=username;renderProfile();document.getElementById("authMessage").textContent="Local profile created.";
+};
+document.getElementById("loginBtn").onclick=async()=>{
+ const username=document.getElementById("authUsername").value.trim();const password=document.getElementById("authPassword").value;const a=loadAccounts().find(x=>x.username.toLowerCase()===username.toLowerCase());const hash=a?await passwordDigest(password,a.passwordSalt||"local-salt"):"";
+ if(!a||a.passwordHash!==hash){document.getElementById("authMessage").textContent="Username or password not recognised on this browser.";return;}currentUser=a.username;renderProfile();
+};
+document.getElementById("logoutBtn").onclick=()=>{currentUser=null;renderProfile();};
+document.getElementById("userSearch").oninput=e=>{const q=e.target.value.toLowerCase();const hits=loadAccounts().filter(a=>a.username.toLowerCase().includes(q));document.getElementById("userSearchResults").innerHTML=hits.map(a=>`<p>${a.avatar||"♟"} <b>${a.username}</b> ${a.title||""} — ${a.elo} Elo · ${(a.games||[]).length} games</p>`).join("")||"No local profiles found.";};
+document.getElementById("grantTitleBtn").onclick=()=>{const a=currentAccount();if(!a||a.username.toLowerCase()!=="chess")return;const list=loadAccounts();const target=list.find(x=>x.username.toLowerCase()===document.getElementById("moderatorTarget").value.trim().toLowerCase());if(!target){document.getElementById("moderatorMessage").textContent="User not found.";return;}const t=document.getElementById("moderatorTitle").value;target.title=t==="none"?"":t;saveAccounts(list);renderProfile();document.getElementById("moderatorMessage").textContent="Local title updated.";};
+
+const trainingPuzzles=[
+ {name:"Mate in one · Queen and king",fen:"7k/8/5KQ1/8/8/8/8/8 w - - 0 1",move:"Qg7#",hint:"Look for a queen move that checks the king and covers its escape squares.",explain:"Qg7 is checkmate: the king cannot capture the queen or escape the attack. Queen and king work together to cover the flight squares."},
+ {name:"Knight fork · Check and attack",fen:"3qb2k/8/8/4N3/8/8/8/4K3 w - - 0 1",move:"Nf7+",hint:"Find a knight check that attacks the queen as well.",explain:"Nf7+ forks the king and queen. The king must respond to check, giving you a chance to win the queen."},
+ {name:"Rook activity · Open file",fen:"6k1/5ppp/8/8/8/8/5PPP/5RK1 w - - 0 1",move:"Re1",hint:"Move the rook to the open file and improve its activity.",explain:"Re1 activates the rook on an open file. This is a positional exercise: improving a piece can create future threats even when there is no immediate win."},
+ {name:"Win the queen · Forcing capture",fen:"4k3/8/8/8/8/8/4q3/4R1K1 w - - 0 1",move:"Rxe2+",hint:"Your rook can capture the queen directly in front of it. Calculate the check after the capture.",explain:"Rxe2+ captures the queen and gives check. Always check whether a valuable target is defended before taking it."},
+ {name:"Promotion · Make a new queen",fen:"7k/P7/8/8/8/8/8/7K w - - 0 1",move:"a8=Q+",hint:"Advance the pawn to the last rank and choose a queen.",explain:"The pawn promotes to a queen with check. Promotion is powerful, but always check for immediate captures and stalemate."},
+ {name:"Castle · Improve king safety",fen:"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",move:"O-O",hint:"The path between your king and rook is clear. Move the king two squares toward the rook.",explain:"O-O moves the king to g1 and rook to f1. Castling can improve king safety and connect the rooks, when the squares are safe."},
+ {name:"Develop · Bring a piece into play",fen:"rnbqkbnr/pppp1ppp/8/4p3/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1",move:"Bc4",hint:"The bishop's diagonal is open after the e-pawn moved. Develop it toward the centre.",explain:"Bc4 develops a bishop and puts pressure toward f7. A good opening develops pieces to active squares and prepares to castle."},
+ {name:"Trade queens · Simplify carefully",fen:"r2qk3/8/8/8/8/8/8/3QK3 w - - 0 1",move:"Qxd8+",hint:"The queens are facing each other on the d-file. Check the result of the exchange.",explain:"Qxd8+ removes the opposing queen, and the rook on a8 can recapture on d8. The queens are exchanged; assess the resulting endgame before choosing this plan."},
+ {name:"Develop a knight · Control the centre",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",move:"Nf3",hint:"Bring the king's knight toward the centre.",explain:"Nf3 develops a piece and controls e5 and d4, helping prepare kingside castling."},
+ {name:"Central capture · Take the e-pawn",fen:"rnbqkbnr/pppp1ppp/8/4p3/3P4/8/PPP1PPPP/RNBQKBNR w KQkq e6 0 2",move:"dxe5",hint:"Your pawn on d4 can capture diagonally onto e5.",explain:"dxe5 takes the advanced central pawn. Always calculate whether the opponent can challenge or win the capturing pawn."},
+ {name:"Rook activity · Use an open file",fen:"6k1/5ppp/8/8/8/8/5PPP/5RK1 w - - 0 1",move:"Re1",hint:"Move the rook from f1 to the open e-file.",explain:"Re1 activates the rook on an open file, where it can influence the board and potentially enter the opponent's position."},
+ {name:"King support · Stay close to the pawn",fen:"8/8/4k3/8/3KP3/8/8/8 w - - 0 1",move:"Kc4",hint:"Move the king one square left to c4, staying near the passed pawn and away from the opposing king.",explain:"Kc4 keeps the king active and close to the pawn while avoiding squares controlled by the opposing king."},
+ {name:"King and pawn ending · Improve the king",fen:"8/8/4k3/8/3KP3/8/8/8 w - - 0 1",move:"Kc4",hint:"In king-and-pawn endings, activate the king while keeping it a safe distance from the opposing king.",explain:"Kc4 is a safe improving move. The king supports the pawn and helps control important squares; do not rush a pawn advance if your king is not ready."}
+];
+let activePuzzle=null,trainingChess=null,trainingSelected=null,trainingSolved=false;
+function renderTrainingBoard(){
+ const target=document.getElementById("trainingBoard");if(!target||!trainingChess)return;
+ target.innerHTML="";const b=trainingChess.board();
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const sq=String.fromCharCode(97+c)+(8-r),piece=b[r][c],cell=document.createElement("div");
+  cell.className="square "+((r+c)%2?"dark":"light");cell.dataset.square=sq;
+  if(trainingSelected===sq)cell.classList.add("selected");
+  if(piece){const glyph=document.createElement("span");glyph.textContent=symbols[piece.color+piece.type];glyph.className=piece.color==="w"?"white-piece":"black-piece";cell.appendChild(glyph);}
+  cell.onclick=()=>trainingClick(sq);target.appendChild(cell);
+ }
+}
+let activePuzzlePool=trainingPuzzles;
+function showPuzzle(index,pool=trainingPuzzles){
+ activePuzzlePool=pool;index=((index%pool.length)+pool.length)%pool.length;activePuzzle=pool[index];trainingChess=new Chess(activePuzzle.fen);trainingSelected=null;trainingSolved=false;
+ const board=document.getElementById("trainingBoard");board.style.display="grid";
+ document.getElementById("trainingContent").innerHTML=`<div class="lesson-tag">TACTICS & PRACTICAL PLAY</div><h3>${activePuzzle.name}</h3><p><b>Your task:</b> Find the best move on the board.</p><p id="puzzleFeedback">Select a piece and destination square. If you are stuck, reveal the solution.</p><button id="revealPuzzle">SHOW SOLUTION</button> <button id="retryPuzzle">RESET POSITION</button> <button id="nextPuzzle">NEXT PUZZLE</button>`;
+ document.getElementById("retryPuzzle").onclick=()=>showPuzzle(index,activePuzzlePool);
+ document.getElementById("nextPuzzle").onclick=()=>showPuzzle((index+1)%activePuzzlePool.length,activePuzzlePool);
+ document.getElementById("revealPuzzle").onclick=()=>{
+  const m=trainingChess.move(activePuzzle.move);if(m){trainingSolved=true;renderTrainingBoard();document.getElementById("puzzleFeedback").textContent=`Solution: ${m.san}. ${activePuzzle.explain}`;}
+ };
+ renderTrainingBoard();setTab("training");
+}
+function trainingClick(square){
+ if(!trainingChess||trainingSolved)return;
+ if(!trainingSelected){const p=trainingChess.get(square);if(p&&p.color===trainingChess.turn()){trainingSelected=square;renderTrainingBoard();}return;}
+ const from=trainingSelected;trainingSelected=null;
+ let m=null;try{m=trainingChess.move({from,to:square,promotion:"q"});}catch(e){}
+ if(m&&m.san===activePuzzle.move){trainingSolved=true;const n=readLocalNumber("chess_puzzles_solved")+1;writeLocalNumber("chess_puzzles_solved",n);document.getElementById("puzzleFeedback").textContent=`Correct: ${m.san}. ${activePuzzle.explain}`;updateTrainingProgress();}
+ else{if(m)trainingChess.undo();document.getElementById("puzzleFeedback").textContent=m?"Not the target move. Try again.":"That move is not legal. Try another square.";}
+ renderTrainingBoard();
+}
+function updateTrainingProgress(){const n=readLocalNumber("chess_puzzles_solved");document.getElementById("trainingProgress").textContent=`Puzzles solved on this browser: ${n}`;}
+document.getElementById("dailyPuzzleBtn").onclick=()=>{const day=Math.floor(Date.now()/86400000);showPuzzle(day%trainingPuzzles.length);};
+document.getElementById("randomPuzzleBtn").onclick=()=>{showPuzzle(Math.floor(Math.random()*trainingPuzzles.length));};
+const openingPuzzlePool=[trainingPuzzles[5],trainingPuzzles[6],trainingPuzzles[8],trainingPuzzles[9],trainingPuzzles[0]];
+const endgamePuzzlePool=[trainingPuzzles[10],trainingPuzzles[11],trainingPuzzles[12],trainingPuzzles[4]];
+const strategyPuzzlePool=[trainingPuzzles[2],trainingPuzzles[10],trainingPuzzles[11],trainingPuzzles[8]];
+const defensePuzzlePool=[trainingPuzzles[3],trainingPuzzles[7],trainingPuzzles[1],trainingPuzzles[0]];
+document.getElementById("openingTrainerBtn").onclick=()=>showPuzzle(0,openingPuzzlePool);
+document.getElementById("endgameTrainerBtn").onclick=()=>showPuzzle(0,endgamePuzzlePool);
+document.getElementById("strategyTrainerBtn").onclick=()=>showPuzzle(0,strategyPuzzlePool);
+document.getElementById("defenseTrainerBtn").onclick=()=>showPuzzle(0,defensePuzzlePool);
+renderProfile();updateTrainingProgress();
+
+render();
+bookGuidance();
+updateAnalysisControls();
+</script>
+<div id="qolModal" role="dialog" aria-modal="true"><div class="card"><h2 id="qolTitle"></h2><p id="qolBody"></p><button id="qolOk">CONFIRM</button><button id="qolCancel">CANCEL</button></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===== v2: stronger engine, fixes and quality-of-life ===== */
+const qid=id=>document.getElementById(id);
+let toastT=null,qolDone=null,drag=null;
+function toast(t){const e=qid("toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),2600);}
+function askConfirm(title,body,ok){return new Promise(res=>{qid("qolTitle").textContent=title;qid("qolBody").textContent=body;qid("qolOk").textContent=ok||"CONFIRM";qid("qolModal").style.display="flex";qid("qolOk").focus();
+ const done=v=>{qid("qolModal").style.display="none";qolDone=null;res(v)};qolDone=done;qid("qolOk").onclick=()=>done(true);qid("qolCancel").onclick=()=>done(false);});}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---- Engine: negamax + alpha-beta + move ordering + quiescence + time limit ---- */
+let E=chess,nodes=0,deadline=0,aborted=false;
+const stm=()=>E.turn()==="w"?1:-1;
+function evalStatic(){
+ const b=E.board(),P=[],pf={w:[0,0,0,0,0,0,0,0],b:[0,0,0,0,0,0,0,0]};let npm=0;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(!p)continue;P.push([p,r,c]);if(p.type==="p")pf[p.color][c]++;else if(p.type!=="k")npm+=values[p.type];}
+ const end=npm<2600;let s=0,bw=0,bb=0;
+ for(const [p,r,c] of P){
+  const w=p.color==="w",t=p.type,cen=3.5-Math.abs(3.5-c)-Math.abs(3.5-r),adv=w?7-r:r;let v=values[t];
+  if(t==="p"){v+=cen*6+adv*(end?10:5);if(pf[p.color][c]>1)v-=10;}
+  else if(t==="n")v+=cen*10;
+  else if(t==="b"){v+=cen*8;w?bw++:bb++;}
+  else if(t==="r"){if(!pf[p.color][c])v+=pf[w?"b":"w"][c]?10:20;if(adv===6)v+=15;}
+  else if(t==="q")v+=cen*2;
+  else{v=end?cen*12:-cen*6+(adv===0?15:0);}
+  s+=w?v:-v;
+ }
+ if(bw>1)s+=30;if(bb>1)s-=30;return s;
+}
+function evaluate(){if(E.in_checkmate())return E.turn()==="w"?-100000:100000;if(E.in_draw())return 0;return evalStatic();}
+function orderMoves(ms){for(const m of ms)m._s=(m.captured?10*values[m.captured]-values[m.piece]/10+1000:0)+(m.promotion?900:0)+(m.san.includes("+")?50:0);return ms.sort((a,b)=>b._s-a._s);}
+function qsearch(alpha,beta,ply){
+ const stand=stm()*evalStatic();if(stand>=beta)return stand;if(alpha<stand)alpha=stand;if(ply>6)return stand;
+ for(const m of orderMoves(E.moves({verbose:true}).filter(m=>m.captured||m.promotion))){E.move(m);const s=-qsearch(-beta,-alpha,ply+1);E.undo();if(s>=beta)return s;if(s>alpha)alpha=s;}
+ return alpha;
+}
+function negamax(depth,alpha,beta,ply){
+ if((++nodes&255)===0&&Date.now()>deadline)aborted=true;if(aborted)return 0;
+ const ms=E.moves({verbose:true});
+ if(!ms.length)return E.in_check()?-100000+ply:0;
+ if(depth<=0)return qsearch(alpha,beta,0);
+ let best=-Infinity;
+ for(const m of orderMoves(ms)){E.move(m);const s=-negamax(depth-1,-beta,-alpha,ply+1);E.undo();if(aborted)return 0;if(s>best)best=s;if(best>alpha)alpha=best;if(alpha>=beta)break;}
+ return best;
+}
+function bestMove(depth,budget=220){
+ const ms=E.moves({verbose:true});if(!ms.length)return null;
+ const side=stm();nodes=0;aborted=false;deadline=Date.now()+budget;
+ let ordered=orderMoves(ms),best=null,bestScore=0;
+ for(let d=1;d<=depth;d++){
+  let cur=null,curScore=-Infinity,alpha=-1e9;
+  for(const m of ordered){E.move(m);const s=-negamax(d-1,-1e9,-alpha,1);E.undo();if(aborted)break;if(s>curScore){curScore=s;cur=m;}if(s>alpha)alpha=s;}
+  if(aborted){if(!best&&cur){best=cur;bestScore=curScore;}break;}
+  best=cur;bestScore=curScore;ordered=[best,...ordered.filter(x=>x!==best)];
+ }
+ if(!best){best=ordered[0];bestScore=0;}
+ return {move:best,score:side*bestScore};
+}
+function rootScores(depth,budget){
+ nodes=0;aborted=false;deadline=Date.now()+budget;let out=[],timedOut=false;
+ for(const m of orderMoves(E.moves({verbose:true}))){
+  E.move(m);let s=null;
+  if(!timedOut){s=-negamax(depth-1,-1e9,1e9,1);if(aborted){timedOut=true;aborted=false;s=null;}}
+  if(s===null)s=-qsearch(-1e9,1e9,0);
+  E.undo();out.push({m,score:s});
+ }
+ return out;
+}
+function personalityBonus(m){const chk=m.san.includes("+"),cap=!!m.captured;
+ switch(personality){
+  case"aggressive":return(cap?25:0)+(chk?35:0);
+  case"defensive":return(m.piece==="k"&&!m.flags.includes("k")&&!m.flags.includes("q"))?-15:(cap?5:0);
+  case"positional":return((m.piece==="n"||m.piece==="b")?15:0)+((m.piece==="p"&&["d4","e4","d5","e5"].includes(m.to))?15:0);
+  case"tactical":return(cap?30:0)+(chk?45:0)+(m.promotion?60:0);
+ }return 0;}
+function chooseAiMove(){
+ const depth=elo<350?1:elo<800?2:elo<1300?3:elo<1700?4:5,budget=Math.max(300,thinkTime);
+ if(elo>=1500&&personality==="balanced")return bestMove(depth,budget).move;
+ const sc=rootScores(Math.min(depth,3),budget);sc.forEach(x=>x.v=x.score+personalityBonus(x.m));sc.sort((a,b)=>b.v-a.v);
+ const margin=Math.max(0,(2000-elo)/2000)*500,pool=sc.filter(x=>x.v>=sc[0].v-margin);
+ return pool[Math.floor(Math.pow(Math.random(),2)*pool.length)].m;
+}
+[{min:100,max:2000,moves:["d4","d5","c4","e6","Nc3","Nf6"]},{min:500,max:2000,moves:["c4","e5","Nc3","Nf6","Nf3","Nc6"]},{min:700,max:2000,moves:["e4","e5","Nf3","Nf6","Nxe5","d6"]},{min:900,max:2000,moves:["d4","Nf6","Nf3","e6","Bf4","d5"]}].forEach(l=>openingRepertoire.push(l));
+
+/* analysis that keeps the game history intact (the old version used load(), which wiped it) */
+function analyzeMove(beforeFen,moveSan){
+ const mv=chess.undo();if(!mv)return{rating:"Good",loss:0,best:moveSan};
+ const turn=chess.turn(),best=bestMove(2,300),beforeScore=best?best.score:evaluate();
+ const played=chess.move({from:mv.from,to:mv.to,promotion:mv.promotion});
+ const reply=bestMove(2,300),afterScore=reply?reply.score:evaluate();
+ const loss=Math.max(0,turn==="w"?beforeScore-afterScore:afterScore-beforeScore);let rating=getRating(loss);
+ if(played&&played.san.includes("#")&&loss<30)rating="Spectacular";
+ else if(played&&loss<=4&&best&&best.move&&best.move.san===played.san&&played.piece!=="p"&&chess.moves({verbose:true}).some(m=>m.to===played.to&&m.captured===played.piece))rating="Brilliant";
+ return{rating,loss:Math.round(loss),best:best&&best.move?best.move.san:"None"};
+}
+async function aiTurn(){
+ reviewMode=false;reviewSuggestion=null;thinking=true;render();
+ const startFen=chess.fen(),t0=Date.now();await sleep(40);
+ if(chess.fen()!==startFen)return;
+ let move=null;if(chess.history().length<10)move=chooseBookMove();
+ if(!move&&chess.moves().length)move=chooseAiMove();
+ const wait=thinkTime-(Date.now()-t0);if(wait>0)await sleep(wait);
+ if(chess.fen()!==startFen||gameEnded)return;
+ if(move){
+  const before=chess.fen(),result=chess.move(move),analysis=analyzeMove(before,result.san);
+  records.push({san:result.san,from:result.from,to:result.to,piece:result.piece,color:result.color,...analysis});
+  snapshots.push(chess.fen());soundForMove(result,analysis);
+ }
+ thinking=false;reviewIndex=records.length;
+ if(move)animatePiece(move.from,move.to,move.piece,move.color);else render();
+ updateBookAndResult();
+}
+/* undo: take back until it is the player's turn again, keeping history */
+function undo(){
+ if(thinking||watching||gameEnded||!records.length)return;
+ do{records.pop();snapshots.pop();chess.undo();}while(records.length&&chess.turn()!==human);
+ reviewIndex=records.length;selected=null;reviewMode=false;reviewSuggestion=null;
+ qid("analysis").textContent="Move undone. Review remains hidden until the game ends.";
+ render();bookGuidance();if(chess.turn()!==human&&!chess.game_over())aiTurn();
+}
+qid("undo").onclick=undo;
+
+/* ---- Dialogs that work everywhere (confirm()/alert() are blocked in hosted pages) ---- */
+async function endByResignation(){
+ if(chess.game_over()||thinking||watching||gameEnded)return;
+ if(!await askConfirm("Resign this game?","The game will be recorded as a loss.","RESIGN"))return;
+ gameEnded=true;reviewMode=true;saveFinishedGame("loss");
+ qid("resultTitle").textContent="YOU RESIGNED";qid("resultDetail").textContent="The game is recorded as a loss.";qid("gameResult").style.display="flex";render();
+}
+function offerDraw(){
+ if(chess.game_over()||thinking||watching||gameEnded)return;
+ const w=evaluate(),aiAdv=human==="w"?-w:w;
+ if(aiAdv>=180){toast("The AI declines the draw — it thinks it is better. Play on!");return;}
+ gameEnded=true;reviewMode=true;saveFinishedGame("draw");
+ qid("resultTitle").textContent="DRAW ACCEPTED";qid("resultDetail").textContent="The AI accepts the draw offer.";qid("gameResult").style.display="flex";render();
+}
+qid("resignBtn").onclick=endByResignation;qid("drawOfferBtn").onclick=offerDraw;
+const origRestart=qid("restart").onclick;
+qid("restart").onclick=async function(e){
+ if(e&&e.isTrusted&&!gameEnded&&records.length>1&&!await askConfirm("Start a new game?","Your current game will be lost.","NEW GAME"))return;
+ return origRestart.call(this,e);
+};
+const origOpenPromotion=openPromotion;
+openPromotion=function(){if(qid("autoQueen").checked){finishPromotion("q");return;}origOpenPromotion();};
+
+/* ---- PGN built from the move list (chess.pgn() is empty after a review) ---- */
+function buildPgn(){
+ const d=new Date(),c=new Chess(snapshots[snapshots.length-1]),res=c.in_checkmate()?(c.turn()==="w"?"0-1":"1-0"):c.in_draw()?"1/2-1/2":"*";
+ const me=currentUser||"You",ai="Chess AI ("+elo+")",p=n=>String(n).padStart(2,"0");
+ let t="";records.forEach((m,i)=>{if(i%2===0)t+=(i/2+1)+". ";t+=m.san+" ";});
+ return `[Event "Casual game"]\n[Date "${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}"]\n[White "${human==="w"?me:ai}"]\n[Black "${human==="b"?me:ai}"]\n[Result "${res}"]\n\n${t}${res}\n`;
+}
+qid("exportPgn").onclick=async()=>{
+ const pgn=buildPgn();let copied=false;
+ try{await navigator.clipboard.writeText(pgn);copied=true;}catch(e){}
+ try{const u=URL.createObjectURL(new Blob([pgn],{type:"application/x-chess-pgn"})),a=document.createElement("a");a.href=u;a.download="chess-game.pgn";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}catch(e){}
+ toast(copied?"PGN copied to the clipboard (and downloaded if your browser allows it).":"PGN export attempted — clipboard unavailable here.");
+};
+
+/* ---- Live panel, highlights ---- */
+function updateLive(){
+ const b=chess.board(),cnt={w:{},b:{}};b.flat().forEach(p=>{if(p)cnt[p.color][p.type]=(cnt[p.color][p.type]||0)+1;});
+ const init={p:8,n:2,b:2,r:2,q:1},lost=col=>"qrbnp".split("").map(t=>symbols[col+t].repeat(Math.max(0,init[t]-(cnt[col][t]||0)))).join("");
+ const mat=col=>"pnbrq".split("").reduce((s,t)=>s+values[t]*(cnt[col][t]||0),0),ai=human==="w"?"b":"w",d=Math.round((mat(human)-mat(ai))/100);
+ qid("capYou").innerHTML=`<b>You took:</b> ${lost(ai)||"—"} ${d>0?"<b>+"+d+"</b>":""}`;
+ qid("capAi").innerHTML=`<b>AI took:</b> ${lost(human)||"—"} ${d<0?"<b>+"+(-d)+"</b>":""}`;
+ let h="";records.forEach((m,i)=>{if(i%2===0)h+=`<span class="mn">${i/2+1}.</span>`;h+=`<span class="mv${i===records.length-1?" cur":""}">${m.san}</span>`;});
+ const lm=qid("liveMoves");lm.innerHTML=h||"No moves yet.";lm.scrollTop=lm.scrollHeight;
+ const t=(document.querySelector("#bookPanel b")||{}).textContent||"";qid("opening").textContent=t.startsWith("BOOK:")?"Opening: "+t.slice(5).trim():"";
+}
+function saveGame(){try{if(gameEnded||!records.length||chess.game_over())localStorage.removeItem("chess_game_v2");else localStorage.setItem("chess_game_v2",JSON.stringify({human,flipped,records}));}catch(e){}}
+function saveSettings(){try{localStorage.setItem("chess_settings_v2",JSON.stringify({elo,personality,thinkTime,aq:qid("autoQueen").checked,sl:qid("showLast").checked}));}catch(e){}}
+function extras(){
+ const cells=[...board.children];
+ cells.forEach(c=>{if(c.classList.contains("possible")&&c.querySelector(".piece-glyph"))c.classList.add("capture-target");});
+ if(qid("showLast").checked&&!(reviewMode&&gameEnded)&&records.length&&reviewIndex===records.length){const m=records[records.length-1];cells.forEach(c=>{if(c.dataset.square===m.from||c.dataset.square===m.to)c.classList.add("lm");});}
+ updateLive();saveGame();
+}
+const origRender=render;
+render=function(){origRender();try{extras();}catch(e){}};
+
+/* ---- Drag and drop (click-click still works) ---- */
+board.addEventListener("pointerdown",e=>{
+ if(e.button!==0||thinking||watching||gameEnded||chess.game_over()||chess.turn()!==human||reviewIndex!==records.length)return;
+ const cell=e.target.closest(".square");if(!cell)return;const p=chess.get(cell.dataset.square);if(!p||p.color!==human)return;
+ drag={from:cell.dataset.square,x:e.clientX,y:e.clientY,ghost:null,cell};
+});
+addEventListener("pointermove",e=>{
+ if(!drag)return;
+ if(!drag.ghost){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;const g=drag.cell.querySelector(".piece-glyph");if(!g){drag=null;return;}
+  const gh=g.cloneNode(true),r=drag.cell.getBoundingClientRect();gh.classList.add("drag-ghost");gh.style.width=r.width+"px";gh.style.height=r.height+"px";gh.style.fontSize=getComputedStyle(g).fontSize;
+  document.body.appendChild(gh);drag.ghost=gh;g.style.opacity=".25";}
+ drag.ghost.style.left=e.clientX+"px";drag.ghost.style.top=e.clientY+"px";
+});
+addEventListener("pointerup",e=>{
+ if(!drag)return;const d=drag;drag=null;if(!d.ghost)return;d.ghost.remove();
+ const t=document.elementFromPoint(e.clientX,e.clientY),cell=t&&t.closest&&t.closest(".square"),to=cell&&cell.parentElement===board?cell.dataset.square:null;
+ if(!to||to===d.from){render();return;}
+ selected=null;clickSquare(d.from);clickSquare(to);
+});
+addEventListener("pointercancel",()=>{if(drag){if(drag.ghost)drag.ghost.remove();drag=null;render();}});
+
+/* ---- Keyboard shortcuts ---- */
+addEventListener("keydown",e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName||""))return;
+ const k=e.key;
+ if(k==="Escape"){if(qolDone)qolDone(false);selected=null;pendingPromotion=null;qid("promotionDialog").style.display="none";render();return;}
+ if(qolDone||qid("playPanel").style.display==="none")return;
+ if(gameEnded){
+  if(k==="ArrowLeft"){showReview(reviewIndex-1);e.preventDefault();}else if(k==="ArrowRight"){showReview(reviewIndex+1);e.preventDefault();}
+  else if(k==="Home"){showReview(0);e.preventDefault();}else if(k==="End"){showReview(records.length);e.preventDefault();}
+ }
+ if(k==="f"||k==="F")qid("flipBoard").click();
+ else if(k==="u"||k==="U")qid("undo").click();
+ else if(k==="n"||k==="N")qid("restart").onclick({isTrusted:true});
+});
+
+/* ---- Settings: auto-save, auto-flip for Black, resume game ---- */
+["elo","personality","thinkTime","autoQueen","showLast"].forEach(id=>qid(id).addEventListener("change",saveSettings));
+qid("elo").addEventListener("input",saveSettings);
+qid("showLast").addEventListener("change",render);
+qid("color").addEventListener("change",()=>{flipped=human==="b";render();});
+try{
+ const s=JSON.parse(localStorage.getItem("chess_settings_v2")||"null");
+ if(s){elo=s.elo||elo;personality=s.personality||personality;thinkTime=s.thinkTime||thinkTime;
+  qid("elo").value=elo;qid("eloValue").textContent=elo;qid("personality").value=personality;qid("thinkTime").value=thinkTime;qid("thinkTimeValue").textContent=thinkTime+" ms";qid("autoQueen").checked=!!s.aq;qid("showLast").checked=s.sl!==false;}
+}catch(e){}
+try{
+ const g=JSON.parse(localStorage.getItem("chess_game_v2")||"null");
+ if(g&&Array.isArray(g.records)&&g.records.length){
+  chess.reset();const snaps=[chess.fen()];let ok=true;
+  for(const m of g.records){if(!chess.move(m.san)){ok=false;break;}snaps.push(chess.fen());}
+  if(ok&&!chess.game_over()){human=g.human;qid("color").value=human;flipped=!!g.flipped;records=g.records;snapshots=snaps;reviewIndex=records.length;gameEnded=false;render();bookGuidance();toast("Resumed your game in progress.");if(chess.turn()!==human)aiTurn();}
+  else{chess.reset();records=[];snapshots=[chess.fen()];render();}
+ }
+}catch(e){}
+</script>
+<script>
+/* ===== v3: lighter on the CPU, smarter bot, clocks, online play ===== */
+let mode="ai",isHost=false,peer=null,conn=null,sent=0;
+const clkTxt=ms=>{const s=Math.ceil(Math.max(0,ms)/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};
+/* layout: move all AI settings into the top-right setup card, add player bars */
+(function(){
+ qid("modeAi").parentNode.parentNode; document.querySelector("h1").textContent="♞ Chess";
+ document.querySelector(".right").prepend(Object.assign(document.createElement("div"),{innerHTML:`<div id="setupCard"><div id="modeSeg"><button id="modeAi" class="on">PLAY COMPUTER</button><button id="modeOn">PLAY ONLINE</button></div>
+<div id="onlineOpts"><p class="muted">Online games need this page hosted on a website. No account needed: one player creates a game and sends the code or link, the other joins.</p>
+<button id="createGame">CREATE GAME</button> <input id="joinCode" maxlength="5" placeholder="CODE"><button id="joinGame">JOIN</button><p id="onlineStatus" class="muted" aria-live="polite"></p></div>
+<label><b>TIME CONTROL</b> <select id="tc"><option value="0">Unlimited</option><option value="1+0">1 min</option><option value="3+0">3 min</option><option value="3+2">3 | 2</option><option value="5+0">5 min</option><option value="10+0">10 min</option><option value="15+10">15 | 10</option></select></label>
+<div id="aiOpts"></div></div>`}).firstElementChild);
+ const hr=document.querySelector(".left > hr"),box=qid("aiOpts"),nodes=[];for(let n=hr.nextSibling;n;n=n.nextSibling)nodes.push(n);
+ const wrap=document.createElement("div");wrap.id="aiOnly";box.appendChild(wrap);let inAi=true;
+ nodes.forEach(n=>{(inAi?wrap:box).appendChild(n);if(n.id==="thinkTime")inAi=false;});hr.remove();
+ const mk=id=>Object.assign(document.createElement("div"),{id,className:"pbar"});
+ board.before(mk("topBar"));board.after(mk("botBar"));qid("capYou").style.display=qid("capAi").style.display="none";
+})();
+/* clocks */
+let clk={on:false,w:0,b:0,inc:0,last:Date.now(),n:0};
+function setTC(){const v=qid("tc").value;if(v==="0"){clk.on=false;return;}const[m,i]=v.split("+").map(Number);clk={on:true,w:m*60000,b:m*60000,inc:i*1000,last:Date.now(),n:0};}
+function flag(c){gameEnded=true;reviewMode=true;const won=c!==human;saveFinishedGame(won?"win":"loss");
+ qid("resultTitle").textContent=(c==="w"?"WHITE":"BLACK")+" RAN OUT OF TIME";qid("resultDetail").textContent=won?"You win on time.":"You lose on time.";qid("gameResult").style.display="flex";render();}
+function paintClocks(){const bottom=flipped?"b":"w",top=bottom==="w"?"b":"w";
+ [["topClk",top],["botClk",bottom]].forEach(([id,c])=>{const e=qid(id);if(!e)return;e.style.display=clk.on?"":"none";e.textContent=clkTxt(clk[c]);e.classList.toggle("act",clk.on&&!gameEnded&&records.length>=2&&chess.turn()===c);});}
+setInterval(()=>{const now=Date.now(),dt=now-clk.last;clk.last=now;
+ if(!clk.on||gameEnded||chess.game_over()){return;}
+ if(clk.n>records.length)clk.n=records.length;
+ while(clk.n<records.length){const r=records[clk.n];if(clk.n>=2)clk[r.color]+=clk.inc;clk.n++;}
+ if(records.length>=2){const t=chess.turn();clk[t]-=dt;if(clk[t]<=0){clk[t]=0;flag(t);return;}}
+ paintClocks();},200);
+/* player bars */
+function lostOf(col){const cnt={};chess.board().flat().forEach(p=>{if(p&&p.color===col)cnt[p.type]=(cnt[p.type]||0)+1;});const init={p:8,n:2,b:2,r:2,q:1};
+ return{g:"qrbnp".split("").map(t=>symbols[col+t].repeat(Math.max(0,init[t]-(cnt[t]||0)))).join(""),v:"pnbrq".split("").reduce((s,t)=>s+values[t]*(cnt[t]||0),0)};}
+function updateBars(){const bottom=flipped?"b":"w",top=bottom==="w"?"b":"w",L={w:lostOf("w"),b:lostOf("b")};
+ const nm=c=>c===human?(currentUser||"You"):(mode==="online"?"Opponent":"Computer ("+elo+")");
+ [["topBar","topClk",top],["botBar","botClk",bottom]].forEach(([bar,ck,c])=>{const o=c==="w"?"b":"w",d=Math.round((L[o].v-L[c].v)/100)*-1;
+  qid(bar).innerHTML=`<span>${nm(c).replace(/[<&]/g,"")}</span><span class="pcap">${L[o].g}${d>0?" +"+d:""}</span><span class="clk" id="${ck}"></span>`;});paintClocks();}
+/* analysis now runs in the background so moves never freeze the page */
+const jobs=[];let jobTimer=null;
+function analyzeMove(beforeFen,san){jobs.push({i:records.length,before:beforeFen,san});pump();return{rating:"Good",loss:0,best:"…"};}
+function pump(){if(jobTimer||!jobs.length)return;jobTimer=setTimeout(()=>{jobTimer=null;if(thinking){pump();return;}
+ const j=jobs.shift(),r=records[j.i];
+ if(r&&r.san===j.san&&snapshots[j.i]===j.before){try{
+  const prev=E,e=new Chess(j.before);E=e;const turn=e.turn(),best=bestMove(2,70),sb=best?best.score:evaluate(),pl=e.move(j.san),rep=bestMove(2,70),sa=rep?rep.score:evaluate();E=prev;
+  const loss=Math.max(0,turn==="w"?sb-sa:sa-sb);let rating=getRating(loss);
+  if(pl&&pl.san.includes("#")&&loss<30)rating="Spectacular";
+  else if(pl&&loss<=4&&best&&best.move&&best.move.san===pl.san&&pl.piece!=="p"&&e.moves({verbose:true}).some(m=>m.to===pl.to&&m.captured===pl.piece))rating="Brilliant";
+  Object.assign(r,{rating,loss:Math.round(loss),best:best&&best.move?best.move.san:"None"});
+ }catch(x){E=chess;}}
+ updateStats();renderRatingCounts();renderMoves();
+ if(!jobs.length&&gameEnded&&!watching)showReview(reviewIndex);
+ pump();},25);}
+/* bot: sensible moves, occasional slips; weaker bots search shallower */
+function chooseAiMove(){
+ const depth=elo<600?2:elo<1400?3:elo<1700?4:5,budget=Math.max(250,thinkTime*.8);
+ if(elo>=1500&&personality==="balanced")return bestMove(depth,budget).move;
+ const sc=rootScores(Math.min(depth,3),budget);sc.forEach(x=>x.v=x.score+personalityBonus(x.m));sc.sort((a,b)=>b.v-a.v);
+ const slip=Math.random()<Math.max(0,(1000-elo)/1000)*.3,margin=slip?340:20+Math.max(0,(2000-elo)/2000)*100;
+ const pool=sc.filter(x=>x.v>=sc[0].v-margin);return pool[Math.floor(Math.pow(Math.random(),2)*pool.length)].m;}
+async function aiTurn(){
+ if(mode==="online")return;
+ reviewMode=false;reviewSuggestion=null;thinking=true;render();
+ const startFen=chess.fen(),t0=Date.now();await sleep(40);if(chess.fen()!==startFen)return;
+ let move=null;if(chess.history().length<10)move=chooseBookMove();if(!move&&chess.moves().length)move=chooseAiMove();
+ const wait=thinkTime-(Date.now()-t0);if(wait>0)await sleep(wait);if(chess.fen()!==startFen||gameEnded)return;
+ if(move){const before=chess.fen(),result=chess.move(move),a=analyzeMove(before,result.san);
+  records.push({san:result.san,from:result.from,to:result.to,piece:result.piece,color:result.color,...a});snapshots.push(chess.fen());soundForMove(result,a);}
+ thinking=false;reviewIndex=records.length;if(move)animatePiece(move.from,move.to,move.piece,move.color);else render();updateBookAndResult();}
+/* online (PeerJS: peer-to-peer, no server of your own) */
+const okSq=s=>typeof s==="string"&&/^[a-h][1-8]$/.test(s);
+function setMode(m){mode=m;qid("modeAi").classList.toggle("on",m==="ai");qid("modeOn").classList.toggle("on",m==="online");qid("onlineOpts").style.display=m==="online"?"block":"none";qid("aiOnly").style.display=m==="ai"?"":"none";qid("color").style.display=qid("color").previousElementSibling.style.display=m==="ai"?"":"none";updateBars();}
+qid("modeAi").onclick=()=>{if(mode==="online"&&conn&&conn.open&&!gameEnded&&!confirmLeave())return;leaveOnline();setMode("ai");};
+function confirmLeave(){toast("Resign or finish the online game first.");return false;}
+qid("modeOn").onclick=()=>setMode("online");
+function leaveOnline(){try{conn&&conn.close();peer&&peer.destroy();}catch(e){}conn=peer=null;}
+function newPeer(id){leaveOnline();peer=id?new Peer(id):new Peer();peer.on("error",e=>{qid("onlineStatus").textContent=e.type==="unavailable-id"?"Code clash, press CREATE GAME again.":"Could not connect ("+e.type+"). Online play only works when the page is hosted on a real website (HTTPS).";});}
+function setConn(c){conn=c;c.on("data",onMsg);c.on("close",()=>{toast("Opponent disconnected.");qid("onlineStatus").textContent="Opponent disconnected.";});}
+function startOnlineGame(c){human=c;qid("color").value=c;qid("restart").onclick({isTrusted:false});flipped=c==="b";sent=0;render();qid("onlineStatus").textContent="Connected. You are "+(c==="w"?"White":"Black")+".";}
+qid("createGame").onclick=()=>{if(typeof Peer==="undefined"){qid("onlineStatus").textContent="Online library not loaded. Host the page and check your connection.";return;}
+ const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let code="";for(let i=0;i<5;i++)code+=A[Math.floor(Math.random()*A.length)];
+ isHost=true;newPeer("cxchess-"+code);
+ peer.on("open",()=>{qid("onlineStatus").textContent="Waiting for opponent. Code: "+code+" · Link: "+location.href.split("#")[0]+"#"+code;});
+ peer.on("connection",c=>{if(conn&&conn.open){c.close();return;}setConn(c);c.on("open",()=>{const mine=Math.random()<.5?"w":"b";c.send({t:"start",c:mine==="w"?"b":"w",tc:qid("tc").value});startOnlineGame(mine);});});};
+qid("joinGame").onclick=()=>{if(typeof Peer==="undefined")return;const code=qid("joinCode").value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(code)){qid("onlineStatus").textContent="Enter the 5-character code.";return;}
+ isHost=false;newPeer();peer.on("open",()=>{setConn(peer.connect("cxchess-"+code,{reliable:true}));qid("onlineStatus").textContent="Connecting…";});};
+function endOnline(title,detail){gameEnded=true;reviewMode=true;gameSaved=true;qid("resultTitle").textContent=title;qid("resultDetail").textContent=detail;qid("gameResult").style.display="flex";render();}
+function onMsg(m){if(!m||typeof m!=="object")return;
+ if(m.t==="start"){const v=String(m.tc);if(qid("tc").querySelector(`option[value="${v}"]`))qid("tc").value=v;startOnlineGame(m.c==="b"?"b":"w");}
+ else if(m.t==="move"){if(!okSq(m.from)||!okSq(m.to)||gameEnded||chess.turn()===human)return;
+  const before=chess.fen(),r=chess.move({from:m.from,to:m.to,promotion:"qrbn".includes(m.p)?m.p:undefined});if(!r){toast("Out-of-sync move rejected.");return;}
+  const a=analyzeMove(before,r.san);records.push({san:r.san,from:r.from,to:r.to,piece:r.piece,color:r.color,...a});snapshots.push(chess.fen());sent=records.length;reviewIndex=records.length;
+  soundForMove(r,a);animatePiece(r.from,r.to,r.piece,r.color);updateBookAndResult();}
+ else if(m.t==="resign")endOnline("OPPONENT RESIGNED","You win!");
+ else if(m.t==="draw")askConfirm("Draw offer","Your opponent offers a draw.","ACCEPT").then(ok=>{conn&&conn.send({t:ok?"drawYes":"drawNo"});if(ok)endOnline("DRAW AGREED","The game is drawn.");});
+ else if(m.t==="drawYes")endOnline("DRAW AGREED","The game is drawn.");
+ else if(m.t==="drawNo")toast("Draw declined.");}
+function syncOut(){if(mode!=="online"||!conn)return;if(sent>records.length)sent=records.length;
+ while(sent<records.length){const r=records[sent++];if(r.color===human&&conn.open){const p=(/=([QRBN])/.exec(r.san)||[])[1];conn.send({t:"move",from:r.from,to:r.to,p:p?p.toLowerCase():undefined});}}}
+const er=endByResignation;endByResignation=async function(){
+ if(mode!=="online")return er();if(gameEnded||chess.game_over()||!conn)return;
+ if(!await askConfirm("Resign this game?","You will lose the game.","RESIGN"))return;conn.send({t:"resign"});endOnline("YOU RESIGNED","You lost this game.");};
+qid("resignBtn").onclick=endByResignation;
+const od=offerDraw;offerDraw=function(){if(mode!=="online")return od();if(gameEnded||!conn||!conn.open)return;conn.send({t:"draw"});toast("Draw offer sent.");};qid("drawOfferBtn").onclick=offerDraw;
+const uu=undo;undo=function(){if(mode==="online"){toast("Undo is off in online games.");return;}uu();};qid("undo").onclick=undo;
+const pr=saveGame;saveGame=function(){if(mode==="online"){try{localStorage.removeItem("chess_game_v2");}catch(e){}return;}pr();};
+const r2=qid("restart").onclick;
+qid("restart").onclick=async function(e){
+ if(mode==="online"&&e&&e.isTrusted){if(isHost&&conn&&conn.open){const c=human==="w"?"b":"w";conn.send({t:"start",c:human,tc:qid("tc").value});startOnlineGame(c);}else toast("Only the host can start the next game.");return;}
+ const res=await r2.call(this,e);if(records.length===0&&!gameEnded){setTC();if(mode==="online")gameSaved=true;}return res;};
+qid("tc").addEventListener("change",()=>{if(mode==="ai"&&records.length<2){setTC();updateBars();}});
+const r3=render;render=function(){r3();try{syncOut();updateBars();}catch(e){}};
+if(/^#[A-Z0-9]{5}$/.test(location.hash)){setMode("online");qid("joinCode").value=location.hash.slice(1);toast("Press JOIN to enter the game.");}
+render();
+</script>
+</body>
+</html>
